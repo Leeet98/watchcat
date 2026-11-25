@@ -66,7 +66,7 @@ body {
   align-items: center;
   gap: 10px;
 }
-.cat-art { width: 180px; height: auto; }
+.cat-art-emoji { font-size: 96px; line-height: 1; }
 .empty-title { font-size: 18px; }
 .empty-hint { color: var(--text-secondary); font-size: 14px; margin-bottom: 8px; }
 
