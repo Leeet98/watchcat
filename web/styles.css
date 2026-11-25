@@ -1,0 +1,104 @@
+/* WatchCat 样式（配色只准用这些 tokens，见 docs/03-设计规范.md） */
+:root {
+  --bg: #F5F7FA;
+  --card: #E3F2FD;
+  --accent: #64B5F6;
+  --text: #4A5568;
+  --text-secondary: #718096;
+  --border: #BBDEFB;
+  --ok: #66BB6A;
+  --alert: #FF8A65;
+  --sleep: #90A4AE;
+  --promo: #FFB74D;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 顶栏 */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 24px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-icon { font-size: 26px; }
+.brand-name { font-size: 20px; color: var(--text); }
+.brand-sub { font-size: 14px; color: var(--text-secondary); font-weight: normal; }
+.topbar-actions { display: flex; gap: 8px; }
+
+/* 按钮 */
+.btn {
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text);
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all .15s ease;
+}
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-primary:hover { background: #4FA3E8; color: #fff; }
+.btn-icon { padding: 7px 10px; }
+
+/* 主区 */
+.main { flex: 1; padding: 24px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.cat-art { width: 180px; height: auto; }
+.empty-title { font-size: 18px; }
+.empty-hint { color: var(--text-secondary); font-size: 14px; margin-bottom: 8px; }
+
+/* 底栏 */
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 24px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  background: var(--card);
+  border-top: 1px solid var(--border);
+}
+.footer-right { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--sleep); display: inline-block; }
+.dot.ok { background: var(--ok); }
+.dot.down { background: var(--alert); }
+
+/* 猫咪角落 */
+.cat-corner {
+  position: fixed;
+  right: 20px;
+  bottom: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  user-select: none;
+  transition: transform .2s ease;
+}
+.cat-corner:hover { transform: scale(1.06); }
+.cat-corner-emoji { font-size: 44px; }
+.cat-corner-text { font-size: 12px; color: var(--text-secondary); }
