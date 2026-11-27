@@ -296,6 +296,14 @@
         }
       }
       rows = [...byColor.values()].map((c) => ({ name: c.color, external_id: c.externalId, color: c.color, size: null, priceCents: c.priceCents, inStock: c.inStock }));
+      // 过滤无货颜色（用户要求：降价模式只看有货的）
+      const total = rows.length;
+      rows = rows.filter((r) => r.inStock);
+      if (rows.length === 0) {
+        preview.appendChild(el('div', 'recognize-note', `😿 ${S.allOutOfStock}`));
+      } else if (rows.length < total) {
+        preview.appendChild(el('div', 'recognize-note', `🐾 ${S.filteredOosNote}`));
+      }
     } else {
       rows = (data.skus || []).map((s) => ({
         name: [s.color, s.size].filter(Boolean).join(' / ') || s.name || '默认规格',
@@ -321,6 +329,21 @@
       }
       preview.appendChild(row);
       rowEls.push({ row, cb, r });
+    }
+    // 全选/全不选（放在列表最上方）
+    if (rows.length > 1) {
+      const allRow = el('div', 'recog-row recog-select-all');
+      const allCb = el('input'); allCb.type = 'checkbox'; allCb.checked = true;
+      allRow.appendChild(allCb);
+      allRow.appendChild(el('span', 'sku-name', S.selectAll));
+      preview.insertBefore(allRow, rowEls[0].row);
+      const syncAll = () => {
+        allCb.checked = rowEls.every((x) => x.cb.checked);
+      };
+      allCb.addEventListener('change', () => {
+        for (const x of rowEls) x.cb.checked = allCb.checked;
+      });
+      for (const x of rowEls) x.cb.addEventListener('change', syncAll);
     }
 
     const actions = el('div', 'recog-actions');

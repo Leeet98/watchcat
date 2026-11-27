@@ -263,6 +263,8 @@ input:focus, select:focus { border-color: var(--accent); }
 .recog-name { font-size: 14px; line-height: 1.4; }
 .recog-row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .recog-row .sku-name { flex: 1; min-width: 0; word-break: break-word; } /* 完整展示规格，不截断 */
+.recog-row.recog-select-all { border-bottom: 1px dashed var(--border); padding-bottom: 6px; margin-bottom: 2px; }
+.recog-row.recog-select-all .sku-name { color: var(--text-secondary); }
 .recog-row select { width: 96px; font-size: 13px; padding: 5px 6px; }
 .recog-actions { display: flex; gap: 8px; justify-content: flex-end; }
 
