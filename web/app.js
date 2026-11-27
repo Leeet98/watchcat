@@ -36,9 +36,7 @@
     return (checked && checked.value) || 'price_drop';
   }
   function syncModeUI() {
-    const mode = getMode();
-    $('#modal').classList.toggle('mode-price', mode === 'price_drop');
-    // 若已有识别结果，按新模式重渲染规格列表
+    // 若已有识别结果，按新模式重渲染规格列表（无需重新抓取）
     if (lastRecog && !$('#recognize-result').querySelector('.recognize-loading')) {
       renderRecognizeResult($('#recognize-result'), lastRecog.data, lastRecog.url);
     }
@@ -197,29 +195,21 @@
 
   // ---------- 弹窗 ----------
   const modal = $('#modal');
-  function openModal(tab) {
+  function openModal() {
     modal.classList.remove('hidden');
-    switchTab(tab || 'url');
     syncModeUI();
     $('#url-input').focus();
   }
   function closeModal() {
     modal.classList.add('hidden');
-    $('#m-error').textContent = '';
     $('#recognize-result').textContent = '';
     lastRecog = null;
-    resetManualForm();
   }
-  function switchTab(tab) {
-    document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === tab));
-    document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('hidden', p.dataset.panel !== tab));
-  }
-  $('#btn-add').addEventListener('click', () => openModal('url'));
-  document.querySelector('[data-act="add"]').addEventListener('click', () => openModal('url'));
+  $('#btn-add').addEventListener('click', openModal);
+  document.querySelector('[data-act="add"]').addEventListener('click', openModal);
   $('#modal-close').addEventListener('click', closeModal);
   document.querySelectorAll('[data-act="close"]').forEach((b) => b.addEventListener('click', closeModal));
   modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
-  document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => switchTab(t.dataset.tab)));
 
   // ---------- URL 识别 ----------
   $('#btn-recognize').addEventListener('click', async () => {
@@ -380,66 +370,6 @@
     preview.appendChild(actions);
     box.appendChild(preview);
   }
-
-  // ---------- 手动添加表单 ----------
-  const skuList = $('#m-skus');
-  function makeSkuRow() {
-    const row = el('div', 'sku-form-row');
-    const color = el('input', 'sku-color'); color.type = 'text'; color.placeholder = S.fColorPlaceholder;
-    const size = el('input', 'sku-size'); size.type = 'text'; size.placeholder = S.fSizePlaceholder;
-    const price = el('input', 'sku-price'); price.type = 'text'; price.placeholder = S.fPrice;
-    const stockWrap = el('label', 'f-instock');
-    const stock = el('input', 'sku-stock'); stock.type = 'checkbox'; stock.checked = true;
-    stockWrap.append(stock, document.createTextNode(S.fInStock));
-    const rm = el('button', 'btn-remove', '×'); rm.type = 'button';
-    rm.addEventListener('click', () => row.remove());
-    row.append(color, size, price, stockWrap, rm);
-    return row;
-  }
-  function resetManualForm() {
-    $('#m-name').value = '';
-    $('#m-url').value = '';
-    skuList.textContent = '';
-    skuList.appendChild(makeSkuRow());
-  }
-  $('#btn-add-sku').addEventListener('click', () => skuList.appendChild(makeSkuRow()));
-  resetManualForm();
-
-  $('#m-save').addEventListener('click', async () => {
-    const errBox = $('#m-error');
-    errBox.textContent = '';
-    const name = $('#m-name').value.trim();
-    if (!name) { errBox.textContent = S.needName; return; }
-    const mode = getMode();
-    const skus = [];
-    for (const row of skuList.querySelectorAll('.sku-form-row')) {
-      const color = row.querySelector('.sku-color').value.trim();
-      const size = row.querySelector('.sku-size').value.trim();
-      const priceText = row.querySelector('.sku-price').value.trim();
-      const inStock = row.querySelector('.sku-stock').checked;
-      if (!color && !size) continue; // 空行跳过
-      let price = null;
-      if (priceText) {
-        price = Number(priceText);
-        if (!Number.isFinite(price) || price < 0) { errBox.textContent = S.priceInvalid; return; }
-      }
-      skus.push({ color, size, price, in_stock: inStock });
-    }
-    if (skus.length === 0) { errBox.textContent = S.needSku; return; }
-    try {
-      const res = await fetch('/api/products', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, url: $('#m-url').value.trim(), skus, monitor_mode: mode }),
-      });
-      const data = await res.json();
-      if (!res.ok) { errBox.textContent = data.error || '保存失败'; return; }
-      closeModal();
-      refresh();
-    } catch {
-      errBox.textContent = '保存失败，请检查服务是否运行';
-    }
-  });
 
   // ---------- 立即检查 ----------
   $('#btn-check-now').addEventListener('click', async () => {

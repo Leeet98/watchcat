@@ -67,41 +67,14 @@
         </div>
       </div>
 
-      <div class="modal-tabs">
-        <button class="tab" data-tab="url" data-s="tabUrl"></button>
-        <button class="tab active" data-tab="manual" data-s="tabManual"></button>
-      </div>
-
-      <!-- URL 识别标签页 -->
-      <div class="tab-panel hidden" data-panel="url">
+      <!-- URL 识别面板 -->
+      <div class="tab-panel">
         <p class="url-hint" data-s="step2Url"></p>
         <div class="url-row">
           <input id="url-input" type="url" data-s-placeholder="urlPlaceholder">
           <button id="btn-recognize" class="btn btn-primary" data-s="recognize"></button>
         </div>
         <div id="recognize-result" class="recognize-result"></div>
-      </div>
-
-      <!-- 手动添加标签页 -->
-      <div class="tab-panel" data-panel="manual">
-        <label class="field">
-          <span class="field-label" data-s="fName"></span>
-          <input id="m-name" type="text" data-s-placeholder="fNamePlaceholder">
-        </label>
-        <label class="field">
-          <span class="field-label" data-s="fUrl"></span>
-          <input id="m-url" type="url" data-s-placeholder="fUrlPlaceholder">
-        </label>
-        <div class="field">
-          <span class="field-label">规格列表</span>
-          <div id="m-skus" class="sku-form-list"></div>
-          <button id="btn-add-sku" class="btn btn-ghost" data-s="addSku"></button>
-        </div>
-        <div id="m-error" class="form-error"></div>
-        <div class="modal-foot">
-          <button id="m-save" class="btn btn-primary" data-s="save"></button>
-          <button class="btn" data-act="close" data-s="cancel"></button>
-        </div>
       </div>
     </div>
   </div>
