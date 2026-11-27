@@ -217,6 +217,11 @@ function enqueue(task) {
   return run;
 }
 
+// 结果可用性校验：有名称且有规格才算成功（空结果不许缓存、按失败处理）
+function usable(result) {
+  return Boolean(result && result.ok && result.name && Array.isArray(result.skus) && result.skus.length > 0);
+}
+
 // 识别（30 分钟缓存）
 async function recognize(url) {
   const hit = cache.get(url);
@@ -224,7 +229,10 @@ async function recognize(url) {
     return { ...hit.result, cached: true };
   }
   const result = await enqueue(() => doRecognize(url));
-  if (result.ok) cache.set(url, { result, at: Date.now() });
+  if (usable(result)) cache.set(url, { result, at: Date.now() });
+  if (result.ok && !usable(result)) {
+    return { ok: false, error: '未能识别到商品信息，请稍后重试' };
+  }
   return result;
 }
 

@@ -62,11 +62,12 @@ async function checkProduct(p) {
     recordFailure(p, CHECK_STATUS.ERROR, e.message);
     return;
   }
-  if (!result.ok) {
+  if (!result.ok || !Array.isArray(result.skus) || result.skus.length === 0) {
+    // 空规格同样按失败处理：防止把「解析失败」误判成「全部缺货」
     recordFailure(
       p,
       result.blocked ? CHECK_STATUS.BLOCKED : CHECK_STATUS.ERROR,
-      result.reason || result.error || '未知错误'
+      result.reason || result.error || '页面解析失败（未获取到规格）'
     );
     return;
   }
