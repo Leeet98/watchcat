@@ -21,8 +21,8 @@
 
   <main id="main" class="main">
     <div id="cards" class="cards"></div>
-    <div id="empty-state" class="empty-state">
-      <div id="cat-empty" class="cat-art-emoji" aria-label="猫">🐈</div>
+    <div id="empty-state" class="empty-state hidden">
+      <div class="cat-art-emoji">🐈</div>
       <p class="empty-title" data-s="emptyTitle"></p>
       <p class="empty-hint" data-s="emptyHint"></p>
       <button class="btn btn-primary" data-act="add">＋ 添加监控</button>
@@ -38,10 +38,56 @@
     </span>
   </footer>
 
+  <!-- 添加监控弹窗 -->
+  <div id="modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 data-s="addTitle"></h2>
+        <button id="modal-close" class="modal-close" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-tabs">
+        <button class="tab" data-tab="url" data-s="tabUrl"></button>
+        <button class="tab active" data-tab="manual" data-s="tabManual"></button>
+      </div>
+
+      <!-- URL 识别标签页（M3 实现） -->
+      <div class="tab-panel hidden" data-panel="url">
+        <p class="url-hint" data-s="urlHint"></p>
+        <div class="url-row">
+          <input id="url-input" type="url" data-s-placeholder="urlPlaceholder">
+          <button id="btn-recognize" class="btn btn-primary" data-s="recognize"></button>
+        </div>
+        <div id="recognize-result" class="recognize-result"></div>
+      </div>
+
+      <!-- 手动添加标签页 -->
+      <div class="tab-panel" data-panel="manual">
+        <label class="field">
+          <span class="field-label" data-s="fName"></span>
+          <input id="m-name" type="text" data-s-placeholder="fNamePlaceholder">
+        </label>
+        <label class="field">
+          <span class="field-label" data-s="fUrl"></span>
+          <input id="m-url" type="url" data-s-placeholder="fUrlPlaceholder">
+        </label>
+        <div class="field">
+          <span class="field-label">规格列表</span>
+          <div id="m-skus" class="sku-form-list"></div>
+          <button id="btn-add-sku" class="btn btn-ghost" data-s="addSku"></button>
+        </div>
+        <div id="m-error" class="form-error"></div>
+        <div class="modal-foot">
+          <button id="m-save" class="btn btn-primary" data-s="save"></button>
+          <button class="btn" data-act="close" data-s="cancel"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 猫咪角落（右下角常驻） -->
   <div id="cat-corner" class="cat-corner" title="点击安抚猫咪">
+    <span class="cat-corner-emoji" id="cat-corner-emoji">🐈</span>
     <span id="cat-corner-text" class="cat-corner-text"></span>
-    <span class="cat-corner-emoji" id="cat-corner-emoji">😺</span>
   </div>
 
   <script src="strings.js"></script>
