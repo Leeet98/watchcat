@@ -47,13 +47,26 @@ async function downloadThumbnail(context, imageUrl) {
   }
 }
 
-// 扩展回传的 dataURL（base64）→ 文件
-function saveThumbnailFromDataUrl(dataUrl) {
+// 服务端直连下载图片（带 UA+Referer；实测 lululemon 图片 CDN 可行）
+async function downloadImageFromUrl(imageUrl, referer) {
+  const name = `${crypto.createHash('md5').update(imageUrl).digest('hex')}.jpg`;
+  const filePath = path.join(THUMB_DIR, name);
   try {
-    if (!dataUrl || !String(dataUrl).startsWith('data:image')) return null;
-    const buf = Buffer.from(String(dataUrl).split(',')[1], 'base64');
-    if (!buf.length || buf.length > 2 * 1024 * 1024) return null;
-    return saveImageBuffer(buf);
+    if (fs.existsSync(filePath)) return name;
+    const res = await fetch(imageUrl, {
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36',
+        Referer: referer || '',
+      },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!res.ok) return null;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (!buf.length || buf.length > 5 * 1024 * 1024) return null;
+    fs.mkdirSync(THUMB_DIR, { recursive: true });
+    fs.writeFileSync(filePath, buf);
+    return name;
   } catch {
     return null;
   }
@@ -79,7 +92,9 @@ async function loadAndCheck(page, url) {
 //   { ext: true, raw }（扩展通道） | { context, page }（隐形 Chrome 通道） | { blocked, reason }
 async function openProductPage(url, allowImages) {
   // 1) 优先：用户真实浏览器扩展（信任档案，Akamai 放行；不弹窗）
-  if (extBridge.extAvailable()) {
+  const extOk = extBridge.extAvailable();
+  console.log('[scraper] 扩展可用:', extOk);
+  if (extOk) {
     const raw = await extBridge.extFetch(url, { allowImages });
     if (raw && !raw.error) {
       const blocked = blockedFromRaw({ title: raw.title, finalUrl: raw.finalUrl });
@@ -129,7 +144,8 @@ async function doRecognize(url) {
   try {
     if (session.ext) {
       const r = parseExtRaw(url, session.raw);
-      const thumbnail = saveThumbnailFromDataUrl(session.raw.imageData);
+      const referer = (() => { try { return new URL(r.finalUrl).origin + '/'; } catch { return ''; } })();
+      const thumbnail = r.imageUrl ? await downloadImageFromUrl(r.imageUrl, referer) : null;
       return {
         ok: true, name: r.name, thumbnail, skus: r.skus, adapter: 'generic',
         region: r.region, redirected: r.redirected, finalUrl: r.finalUrl, warnings: r.warnings,

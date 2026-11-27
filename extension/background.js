@@ -34,26 +34,8 @@ function extractPage() {
   return { ld, og, title: document.title };
 }
 
-// 在页面上下文抓取缩略图（带真实会话 cookie，绕过图片 CDN 的访问限制）
-async function fetchImage(url) {
-  try {
-    const res = await fetch(url, { credentials: 'include' });
-    if (!res.ok) return null;
-    const blob = await res.blob();
-    if (blob.size > 2 * 1024 * 1024) return null;
-    return await new Promise((resolve) => {
-      const fr = new FileReader();
-      fr.onload = () => resolve(fr.result);
-      fr.onerror = () => resolve(null);
-      fr.readAsDataURL(blob);
-    });
-  } catch {
-    return null;
-  }
-}
-
 async function runJob(job) {
-  let data = { finalUrl: job.url, ld: [], og: {}, title: '', imageData: null, error: null };
+  let data = { finalUrl: job.url, ld: [], og: {}, title: '', error: null };
   try {
     const winId = await getScraperWindow();
     const tab = await chrome.tabs.create({ url: job.url, windowId: winId, active: false });
@@ -72,14 +54,7 @@ async function runJob(job) {
     const r = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: extractPage });
     data = { ...data, ...(r[0] && r[0].result) };
     data.finalUrl = (tab.url && tab.url.startsWith('http')) ? tab.url : job.url;
-    if (job.allowImages && data.og && data.og['og:image']) {
-      const img = await chrome.scripting.executeScript({
-        target: { tabId: tab.id },
-        func: fetchImage,
-        args: [data.og['og:image']],
-      });
-      data.imageData = (img && img[0] && img[0].result) || null;
-    }
+    // 缩略图：由服务端根据 og:image URL 直接下载（页面内 fetch 会被 CORS 拦，实测服务端直连可行）
     await chrome.tabs.remove(tab.id).catch(() => {});
   } catch (e) {
     data.error = String(e.message || e);

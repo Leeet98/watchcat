@@ -8,6 +8,7 @@ const router = express.Router();
 const queue = [];
 const pending = new Map(); // jobId → job
 let lastSeen = 0;
+console.log('[ext] 模块加载, 队列实例标识:', queue.length === 0 ? 'fresh' : 'reused');
 
 // 临时诊断日志（排查扩展连接问题用）
 router.use((req, res, next) => {
@@ -27,6 +28,7 @@ router.get('/wait', (req, res) => {
   const job = queue.shift();
   if (job) {
     pending.set(job.jobId, job);
+    console.log('[ext] 任务领取:', job.jobId);
     return res.json({ jobId: job.jobId, url: job.url, allowImages: job.allowImages });
   }
   let done = false;
@@ -44,7 +46,9 @@ router.get('/wait', (req, res) => {
       res.json({ jobId: j.jobId, url: j.url, allowImages: j.allowImages });
     }
   }, 500);
-  req.on('close', () => {
+  // 注意：必须用 res.on('close')（响应/连接真正关闭时触发）；
+  // req.on('close') 在请求体接收完毕即触发（GET 请求瞬间触发），会把挂起逻辑立即杀死
+  res.on('close', () => {
     if (!done) { done = true; clearTimeout(timer); clearInterval(check); }
   });
 });
@@ -89,9 +93,11 @@ function extFetch(url, opts = {}) {
       pending.delete(jobId);
       const i = queue.indexOf(job);
       if (i >= 0) queue.splice(i, 1);
+      console.log('[ext] 任务超时:', jobId);
       resolve(null);
     }, 75000);
     queue.push(job);
+    console.log('[ext] 任务入队:', jobId, '| 队列长度:', queue.length);
   });
 }
 
