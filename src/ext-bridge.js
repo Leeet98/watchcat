@@ -9,6 +9,12 @@ const queue = [];
 const pending = new Map(); // jobId → job
 let lastSeen = 0;
 
+// 临时诊断日志（排查扩展连接问题用）
+router.use((req, res, next) => {
+  console.log('[ext]', req.method, req.path, '| from', req.ip);
+  next();
+});
+
 // 扩展心跳
 router.post('/ping', (req, res) => {
   lastSeen = Date.now();

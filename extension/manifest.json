@@ -5,5 +5,5 @@
   "description": "为 WatchCat 看门猫提供商品页面抓取。仅在本机与 WatchCat 本地服务通信，不上传任何数据到其他地方。",
   "permissions": ["tabs", "scripting"],
   "host_permissions": ["http://*/*", "https://*/*"],
-  "background": { "service_workers": ["background.js"] }
+  "background": { "service_worker": "background.js" }
 }
