@@ -53,16 +53,20 @@ async function runJob(job) {
     log('窗口就绪: ' + winId);
     const tab = await chrome.tabs.create({ url: job.url, windowId: winId, active: false });
     log('标签页已创建: ' + tab.id);
-    // 等待页面加载完成（60 秒兜底）
+    // 等待页面加载完成：每 3 秒主动查询标签页状态
+    // （关键：chrome.tabs.get 每次调用都是活跃事件，重置后台空闲计时——
+    //   纯被动等待会被 Chrome 在 30 秒空闲后回收后台，导致任务丢失）
     await new Promise((resolve) => {
-      const listener = (tabId, info) => {
-        if (tabId === tab.id && info.status === 'complete') {
-          chrome.tabs.onUpdated.removeListener(listener);
-          resolve();
-        }
+      const started = Date.now();
+      const check = async () => {
+        try {
+          const t = await chrome.tabs.get(tab.id);
+          if (t.status === 'complete') return resolve();
+        } catch { return resolve(); }
+        if (Date.now() - started > 60000) return resolve(); // 60 秒兜底
+        setTimeout(check, 3000);
       };
-      chrome.tabs.onUpdated.addListener(listener);
-      setTimeout(resolve, 60000);
+      check();
     });
     log('页面加载完成');
     await new Promise((r) => setTimeout(r, 4000)); // 等客户端注入的 JSON-LD
