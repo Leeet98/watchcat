@@ -61,6 +61,11 @@ router.get('/job', (req, res) => {
 // 扩展回传结果
 router.post('/result', (req, res) => {
   const { jobId, data } = req.body || {};
+  if (data) {
+    console.log('[ext] result og keys:', Object.keys(data.og || {}).join(',').slice(0, 120) || '(无)',
+      '| imageData:', data.imageData ? `${data.imageData.length} 字符` : 'null',
+      '| ld 数:', (data.ld || []).length, '| error:', data.error || '-');
+  }
   const job = pending.get(jobId);
   if (job) {
     pending.delete(jobId);

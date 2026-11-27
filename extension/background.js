@@ -94,24 +94,28 @@ async function runJob(job) {
 }
 
 // 长轮询主循环：fetch 挂起期间保持后台活跃；任务到达即时领取
+// 每次 fetch 带 30 秒超时（服务重启/挂起时也能恢复，不会永久卡住）
 async function loop() {
   if (running) return;
   running = true;
   while (true) {
     try {
-      const res = await fetch(`${SERVER}${WAIT_PATH}`, { cache: 'no-store' });
+      const res = await fetch(`${SERVER}${WAIT_PATH}`, {
+        cache: 'no-store',
+        signal: AbortSignal.timeout(30000),
+      });
       if (res.status === 200) {
         const job = await res.json();
         await runJob(job);
       }
-    } catch { /* 服务未启动，歇几秒再试 */ }
+    } catch { /* 服务未启动/重启中，歇几秒再试 */ }
     await new Promise((r) => setTimeout(r, 3000));
   }
 }
 
-// 兜底唤醒：后台被 Chrome 回收后由 alarm 拉起
+// 兜底唤醒：后台被 Chrome 回收后由 alarm 拉起（每分钟检查）
 try {
-  chrome.alarms.create('keepalive', { periodInMinutes: 0.5 });
+  chrome.alarms.create('keepalive', { periodInMinutes: 1 });
   chrome.alarms.onAlarm.addListener((a) => {
     if (a.name === 'keepalive') loop();
   });
