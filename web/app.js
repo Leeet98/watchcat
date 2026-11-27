@@ -507,7 +507,8 @@
     try {
       const res = await fetch('/api/check-now', { method: 'POST' });
       const d = await res.json();
-      $('#footer-next').textContent = `${S.footerNextCheck} ${d.running ? S.checkNowBusy : S.checkNowStart}`;
+      const msg = d.running ? (d.queued ? S.checkNowQueued : S.checkNowBusy) : S.checkNowStart;
+      $('#footer-next').textContent = `${S.footerNextCheck} ${msg}`;
       setTimeout(refresh, 2500);
     } catch { /* 服务离线时轮询会提示 */ }
   });

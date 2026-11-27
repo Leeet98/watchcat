@@ -95,8 +95,12 @@ async function checkProduct(p) {
 }
 
 // 一轮检查：全部启用的 URL 商品，打乱顺序、顺序执行、商品间随机停 1–3 秒
+let rerunRequested = false;
 async function checkAll() {
-  if (running) return { ok: true, queued: false, running: true };
+  if (running) {
+    rerunRequested = true; // 忙时排队：本轮结束后自动再跑一轮
+    return { ok: true, running: true, queued: true };
+  }
   running = true;
   try {
     const products = shuffle(
@@ -110,8 +114,20 @@ async function checkAll() {
     nextCheckAt = Date.now() + intervalMs();
   } finally {
     running = false;
+    if (rerunRequested) {
+      rerunRequested = false;
+      setTimeout(() => checkAll().catch((e) => console.error(e.message)), 1500);
+    }
   }
   return { ok: true, running: false };
+}
+
+// 单独检查一个商品（新添加商品立即首查用）
+async function checkProductById(id) {
+  const p = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
+  if (!p || !p.url || p.manual) return;
+  await checkProduct(p);
+  if (!running) nextCheckAt = Date.now() + intervalMs();
 }
 
 // 分片睡眠：检测 Mac 休眠唤醒（时间跳变）→ 立即补查
@@ -150,4 +166,4 @@ function stop() {
   stopped = true;
 }
 
-module.exports = { start, stop, checkAll, getNextCheckAt, isRunning };
+module.exports = { start, stop, checkAll, checkProductById, getNextCheckAt, isRunning };

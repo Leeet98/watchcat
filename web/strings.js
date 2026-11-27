@@ -18,6 +18,7 @@ window.STRINGS = {
   // 检查状态
   checkNowStart: 'Mochi 开始检查啦',
   checkNowBusy: 'Mochi 正在检查中',
+  checkNowQueued: 'Mochi 检查完这轮马上再查一遍',
   checkingText: 'Mochi 检查中…',
   // 服务状态
   serverOk: '服务运行中',

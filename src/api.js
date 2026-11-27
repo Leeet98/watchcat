@@ -78,6 +78,12 @@ router.post('/products', (req, res) => {
     throw e;
   }
   const productId = info.lastInsertRowid;
+  // URL 商品：添加后立即单独首查（不等下一轮，尽早拿到实时数据）
+  if (!manual) {
+    setTimeout(() => {
+      scheduler.checkProductById(productId).catch((e) => console.error('新商品首查失败:', e.message));
+    }, 2000);
+  }
   const insertSku = db.prepare(
     `INSERT INTO skus(product_id, external_id, name, color, size, in_stock, current_price_cents, last_price_cents,
                       monitor_mode, state, created_at, updated_at)
