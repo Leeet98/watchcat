@@ -6,6 +6,7 @@ const express = require('express');
 const path = require('path');
 const api = require('./api');
 const scheduler = require('./scheduler');
+const extBridge = require('./ext-bridge');
 const { renderMarkdown } = require('./guide');
 
 const app = express();
@@ -14,6 +15,7 @@ const ROOT = path.join(__dirname, '..');
 
 app.use(express.json());
 app.use('/api', api);
+app.use('/api/ext', extBridge.router);
 app.use('/thumbnails', express.static(path.join(ROOT, 'data', 'thumbnails')));
 
 // 用户指南（网页版，方便非技术用户阅读）
