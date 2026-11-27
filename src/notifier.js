@@ -15,6 +15,7 @@ const TEST_MODE = process.env.WATCHCAT_NO_NOTIFY === '1';
 function notifyLocal(title, body) {
   return new Promise((resolve) => {
     if (TEST_MODE) return resolve();
+    if (!config.getSettings().notify_enabled) return resolve();
     execFile(
       '/usr/bin/osascript',
       ['-e', `display notification ${JSON.stringify(body)} with title ${JSON.stringify(title)}`],
@@ -30,14 +31,17 @@ function playMeow() {
   execFile('/usr/bin/afplay', [MEOW_PATH], () => {});
 }
 
+// 返回 true/false 供「测试推送」反馈结果
 async function pushBark(title, body) {
   const key = config.getSettings().bark_key;
-  if (!key || TEST_MODE) return;
+  if (!key || TEST_MODE) return false;
   try {
     const url = `https://api.day.app/${encodeURIComponent(key)}/${encodeURIComponent(title)}/${encodeURIComponent(body)}`;
-    await fetch(url, { signal: AbortSignal.timeout(10000) });
+    const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
+    return res.ok;
   } catch (e) {
     console.log('Bark 推送失败（静默降级）:', e.message);
+    return false;
   }
 }
 

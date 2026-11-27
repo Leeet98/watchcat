@@ -371,6 +371,72 @@
     box.appendChild(preview);
   }
 
+  // ---------- 设置弹窗（M8） ----------
+  const settingsModal = $('#settings-modal');
+  function openSettings() {
+    if (summary && summary.settings) {
+      $('#s-interval').value = String(summary.settings.check_interval_minutes || 5);
+      $('#s-autostart').checked = Boolean(summary.settings.launch_at_login);
+      $('#s-notify').checked = summary.settings.notify_enabled !== false;
+      $('#s-sound').checked = summary.settings.sound_enabled !== false;
+      $('#s-debug').checked = Boolean(summary.settings.headful_debug);
+      $('#s-bark-key').value = summary.settings.bark_key || '';
+      $('#s-data-dir').textContent = summary.settings.data_dir || '';
+    }
+    $('#s-result').textContent = '';
+    $('#s-push-result').textContent = '';
+    settingsModal.classList.remove('hidden');
+  }
+  function closeSettings() {
+    settingsModal.classList.add('hidden');
+  }
+  $('#btn-settings').addEventListener('click', openSettings);
+  $('#settings-close').addEventListener('click', closeSettings);
+  document.querySelectorAll('[data-act="settings-close"]').forEach((b) => b.addEventListener('click', closeSettings));
+  settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) closeSettings(); });
+
+  $('#btn-save-settings').addEventListener('click', async () => {
+    const body = {
+      check_interval_minutes: Number($('#s-interval').value),
+      launch_at_login: $('#s-autostart').checked,
+      notify_enabled: $('#s-notify').checked,
+      sound_enabled: $('#s-sound').checked,
+      headful_debug: $('#s-debug').checked,
+      bark_key: $('#s-bark-key').value.trim(),
+    };
+    try {
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const d = await res.json();
+      $('#s-result').textContent = res.ok ? S.sSaved : d.error || S.sSaveFail;
+      if (res.ok) refresh();
+    } catch {
+      $('#s-result').textContent = S.sSaveFail;
+    }
+  });
+
+  $('#btn-test-push').addEventListener('click', async () => {
+    $('#s-push-result').textContent = '';
+    try {
+      const res = await fetch('/api/test-push', { method: 'POST' });
+      const d = await res.json();
+      $('#s-push-result').textContent = d.ok ? S.sTestPushOk : S.sTestPushFail;
+    } catch {
+      $('#s-push-result').textContent = S.sTestPushFail;
+    }
+  });
+
+  $('#btn-stop-service').addEventListener('click', async () => {
+    if (!confirm(S.sStopConfirm)) return;
+    try {
+      await fetch('/api/stop', { method: 'POST' });
+    } catch { /* 服务已停止 */ }
+    $('#s-result').textContent = S.sStopped;
+  });
+
   // ---------- 立即检查 ----------
   $('#btn-check-now').addEventListener('click', async () => {
     try {

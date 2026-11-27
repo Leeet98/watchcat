@@ -266,6 +266,22 @@ input:focus, select:focus { border-color: var(--accent); }
 .recog-row select { width: 96px; font-size: 13px; padding: 5px 6px; }
 .recog-actions { display: flex; gap: 8px; justify-content: flex-end; }
 
+/* 设置页 */
+.set-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--border);
+  font-size: 14px;
+}
+.set-row-col { flex-direction: column; align-items: stretch; }
+.set-row-col input { margin-bottom: 6px; }
+.set-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
+.set-row select { width: 130px; }
+.set-meta { font-size: 12px; color: var(--text-secondary); word-break: break-all; }
+
 /* 猫咪角落 */
 .cat-corner {
   position: fixed;

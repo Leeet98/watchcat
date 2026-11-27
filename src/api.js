@@ -2,10 +2,13 @@
 'use strict';
 
 const express = require('express');
+const path = require('path');
 const db = require('./db/db');
 const config = require('./config');
 const scraper = require('./scraper');
 const scheduler = require('./scheduler');
+const autostart = require('./autostart');
+const notifier = require('./notifier');
 const { acknowledge } = require('./state-machine');
 const { MONITOR_MODES, CAT_STATES } = require('./shared/constants');
 
@@ -184,17 +187,41 @@ router.post('/ack-alert', (req, res) => {
   res.json({ ok: true });
 });
 
-// ---------- 设置 ----------
+// ---------- 设置（M8） ----------
 router.get('/settings', (req, res) => {
-  res.json(config.getSettings());
+  res.json({
+    ...config.getSettings(),
+    data_dir: path.join(__dirname, '..', 'data'),
+  });
 });
 
 router.put('/settings', (req, res) => {
   const body = req.body || {};
   for (const [k, v] of Object.entries(body)) {
+    if (k === 'launch_at_login') continue; // 自启单独处理（要同步 LaunchAgent）
     config.setSetting(k, v);
   }
+  if ('launch_at_login' in body) {
+    const want = Boolean(body.launch_at_login);
+    try {
+      if (want) autostart.install();
+      else autostart.uninstall();
+      config.setSetting('launch_at_login', want);
+    } catch (e) {
+      return res.status(500).json({ ok: false, error: `开机自启设置失败：${e.message}` });
+    }
+  }
   res.json({ ok: true, settings: config.getSettings() });
+});
+
+router.post('/test-push', async (req, res) => {
+  const ok = await notifier.pushBark('🐱 WatchCat · 测试推送', 'Mochi 上岗啦！喵～');
+  res.json({ ok });
+});
+
+router.post('/stop', (req, res) => {
+  res.json({ ok: true, stopping: true });
+  setTimeout(() => process.exit(0), 300);
 });
 
 module.exports = router;

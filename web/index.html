@@ -79,6 +79,60 @@
     </div>
   </div>
 
+  <!-- 设置弹窗 -->
+  <div id="settings-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 data-s="settingsTitle"></h2>
+        <button id="settings-close" class="modal-close" aria-label="关闭">×</button>
+      </div>
+      <div class="tab-panel">
+        <div class="set-row">
+          <span class="set-label" data-s="sInterval"></span>
+          <select id="s-interval">
+            <option value="5">5 分钟</option>
+            <option value="10">10 分钟</option>
+            <option value="15">15 分钟</option>
+            <option value="30">30 分钟</option>
+            <option value="60">60 分钟</option>
+          </select>
+        </div>
+        <div class="set-row">
+          <span class="set-label" data-s="sAutostart"></span>
+          <input type="checkbox" id="s-autostart">
+        </div>
+        <div class="set-row">
+          <span class="set-label" data-s="sNotify"></span>
+          <input type="checkbox" id="s-notify">
+        </div>
+        <div class="set-row">
+          <span class="set-label" data-s="sSound"></span>
+          <input type="checkbox" id="s-sound">
+        </div>
+        <div class="set-row">
+          <span class="set-label" data-s="sDebug"></span>
+          <input type="checkbox" id="s-debug">
+        </div>
+        <div class="set-row set-row-col">
+          <span class="set-label" data-s="sBarkKey"></span>
+          <input type="text" id="s-bark-key" data-s-placeholder="sBarkHint">
+          <button id="btn-test-push" class="btn btn-sm" data-s="sTestPush"></button>
+          <span id="s-push-result" class="recognize-note"></span>
+        </div>
+        <div class="set-row">
+          <span class="set-label" data-s="sDataDir"></span>
+          <span id="s-data-dir" class="set-meta"></span>
+        </div>
+        <div id="s-result" class="form-error"></div>
+        <div class="modal-foot">
+          <button id="btn-save-settings" class="btn btn-primary" data-s="save"></button>
+          <button id="btn-stop-service" class="btn btn-danger" data-s="sStopService"></button>
+          <button class="btn" data-act="settings-close" data-s="sClose"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 猫咪角落（右下角常驻） -->
   <div id="cat-corner" class="cat-corner" title="点击安抚 Mochi">
     <span class="cat-corner-emoji" id="cat-corner-emoji">🐈</span>
