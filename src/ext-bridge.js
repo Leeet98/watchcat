@@ -85,6 +85,14 @@ router.post('/result', (req, res) => {
   res.json({ ok: true });
 });
 
+// 临时探测：直接返回扩展抓取的原始数据（诊断用）
+router.post('/debug-raw', async (req, res) => {
+  const url = (req.body && req.body.url) || '';
+  if (!url) return res.status(400).json({ error: 'no url' });
+  const raw = await extFetch(url, { allowImages: false });
+  res.json(raw || { error: 'ext 超时/不可用' });
+});
+
 // 扩展最近 60 秒内有心跳 = 可用
 function extAvailable() {
   return Date.now() - lastSeen < 60000;
@@ -101,7 +109,7 @@ function extFetch(url, opts = {}) {
       if (i >= 0) queue.splice(i, 1);
       console.log('[ext] 任务超时:', jobId);
       resolve(null);
-    }, 75000);
+    }, 120000);
     queue.push(job);
     console.log('[ext] 任务入队:', jobId, '| 队列长度:', queue.length);
   });

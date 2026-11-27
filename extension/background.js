@@ -53,26 +53,41 @@ async function runJob(job) {
     log('窗口就绪: ' + winId);
     const tab = await chrome.tabs.create({ url: job.url, windowId: winId, active: false });
     log('标签页已创建: ' + tab.id);
-    // 等待页面加载完成：每 3 秒主动查询标签页状态
-    // （关键：chrome.tabs.get 每次调用都是活跃事件，重置后台空闲计时——
-    //   纯被动等待会被 Chrome 在 30 秒空闲后回收后台，导致任务丢失）
+    // 等待数据就绪：每 3 秒探测（chrome.tabs.get + executeScript 都是活跃事件，
+    // 防 Chrome 回收后台；不等整页完全加载，JSON-LD 一出现就提取，平均更快）
+    let preExtracted = null;
     await new Promise((resolve) => {
       const started = Date.now();
       const check = async () => {
+        let ready = false;
         try {
           const t = await chrome.tabs.get(tab.id);
-          if (t.status === 'complete') return resolve();
+          if (t.status === 'complete') ready = true;
         } catch { return resolve(); }
+        if (!ready) {
+          try {
+            const r = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: extractPage });
+            const d = r[0] && r[0].result;
+            if (d && d.ld && d.ld.some((x) => x && ['Product', 'ProductGroup', 'ProductModel'].includes(x['@type']))) {
+              ready = true;
+              preExtracted = d;
+            }
+          } catch { /* 页面尚未就绪 */ }
+        }
+        if (ready) return resolve();
         if (Date.now() - started > 60000) return resolve(); // 60 秒兜底
         setTimeout(check, 3000);
       };
       check();
     });
-    log('页面加载完成');
-    await new Promise((r) => setTimeout(r, 4000)); // 等客户端注入的 JSON-LD
-    const r = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: extractPage });
+    log('数据就绪');
+    if (!preExtracted) {
+      await new Promise((r) => setTimeout(r, 2000)); // 兜底：数据未提前拿到时再等一下
+      const r = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: extractPage });
+      preExtracted = r[0] && r[0].result;
+    }
     log('页面数据已提取');
-    data = { ...data, ...(r[0] && r[0].result) };
+    data = { ...data, ...preExtracted };
     data.finalUrl = (tab.url && tab.url.startsWith('http')) ? tab.url : job.url;
     // 缩略图：由服务端根据 og:image URL 直接下载（页面内 fetch 会被 CORS 拦，实测服务端直连可行）
     await chrome.tabs.remove(tab.id).catch(() => {});

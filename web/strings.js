@@ -46,6 +46,8 @@ window.STRINGS = {
   selectAll: '全选 / 全不选',
   filteredOosNote: '已自动隐藏缺货的颜色（降价模式只看有货的）',
   allOutOfStock: '当前所有颜色都缺货，暂无可监控的降价项',
+  stockFilterNote: '只显示「特价 + 无货」的规格（已隐藏 N 个）',
+  noOosMarkdown: '当前没有「特价 + 无货」的规格可蹲 🐾',
   cachedNote: '使用最近一次识别结果，未重新抓取',
   modePriceDrop: '降价提醒',
   modeInStock: '有货提醒',

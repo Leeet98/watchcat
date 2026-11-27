@@ -176,6 +176,25 @@
     return currency ? `${name} · ${currency}` : name;
   }
 
+  // 尺码逻辑排序：字母码 XS→XL，数字码按数值，未知放最后
+  const SIZE_ORDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
+  function sizeOrder(sz) {
+    if (!sz) return 500;
+    const i = SIZE_ORDER.indexOf(String(sz).toUpperCase());
+    if (i >= 0) return i;
+    const n = Number(sz);
+    if (!Number.isNaN(n)) return 100 + n;
+    return 900;
+  }
+  function sortSkuRows(rows) {
+    return rows.sort((a, b) => {
+      const ca = String(a.color || '').toLowerCase();
+      const cb = String(b.color || '').toLowerCase();
+      if (ca !== cb) return ca.localeCompare(cb);
+      return sizeOrder(a.size) - sizeOrder(b.size);
+    });
+  }
+
   // ---------- 轮询 ----------
   async function refresh() {
     try {
@@ -305,15 +324,33 @@
         preview.appendChild(el('div', 'recognize-note', `🐾 ${S.filteredOosNote}`));
       }
     } else {
-      rows = (data.skus || []).map((s) => ({
-        name: [s.color, s.size].filter(Boolean).join(' / ') || s.name || '默认规格',
-        external_id: s.externalId,
-        color: s.color,
-        size: s.size,
-        priceCents: s.priceCents,
-        inStock: s.inStock,
-      }));
+      // 有货模式：只蹲「特价 + 无货」的规格
+      // 特价判定：价格低于同商品最高价（最高价 = 原价参考；数据无单独原价字段）
+      const prices = (data.skus || []).map((s) => s.priceCents).filter((p) => p !== null && p !== undefined);
+      const maxPrice = prices.length ? Math.max(...prices) : null;
+      let hidden = 0;
+      rows = (data.skus || [])
+        .map((s) => ({
+          name: [s.color, s.size].filter(Boolean).join(' / ') || s.name || '默认规格',
+          external_id: s.externalId,
+          color: s.color,
+          size: s.size,
+          priceCents: s.priceCents,
+          inStock: s.inStock,
+        }))
+        .filter((r) => {
+          const markdown = maxPrice !== null && r.priceCents !== null && r.priceCents < maxPrice;
+          const keep = !r.inStock && markdown;
+          if (!keep) hidden++;
+          return keep;
+        });
+      if (rows.length === 0) {
+        preview.appendChild(el('div', 'recognize-note', `🐾 ${S.noOosMarkdown}`));
+      } else if (hidden > 0) {
+        preview.appendChild(el('div', 'recognize-note', `🐾 ${S.stockFilterNote.replace('N', hidden)}`));
+      }
     }
+    rows = sortSkuRows(rows); // 颜色字母序 + 尺码逻辑序
 
     const rowEls = [];
     for (const r of rows) {
