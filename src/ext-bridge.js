@@ -15,8 +15,37 @@ router.post('/ping', (req, res) => {
   res.json({ ok: true });
 });
 
-// 扩展领取任务
+// 扩展长轮询：25 秒内无任务返回 204（保持扩展后台活跃，任务到达即时响应）
+router.get('/wait', (req, res) => {
+  lastSeen = Date.now();
+  const job = queue.shift();
+  if (job) {
+    pending.set(job.jobId, job);
+    return res.json({ jobId: job.jobId, url: job.url, allowImages: job.allowImages });
+  }
+  let done = false;
+  const timer = setTimeout(() => {
+    if (!done) { done = true; res.status(204).end(); }
+  }, 25000);
+  const check = setInterval(() => {
+    if (done) return clearInterval(check);
+    const j = queue.shift();
+    if (j) {
+      done = true;
+      clearTimeout(timer);
+      clearInterval(check);
+      pending.set(j.jobId, j);
+      res.json({ jobId: j.jobId, url: j.url, allowImages: j.allowImages });
+    }
+  }, 500);
+  req.on('close', () => {
+    if (!done) { done = true; clearTimeout(timer); clearInterval(check); }
+  });
+});
+
+// 扩展领取任务（保留：短轮询备用）
 router.get('/job', (req, res) => {
+  lastSeen = Date.now();
   const job = queue.shift();
   if (!job) return res.status(204).end();
   pending.set(job.jobId, job);

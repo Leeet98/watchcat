@@ -1,17 +1,12 @@
-// WatchCat 助手：轮询本地服务领取抓取任务，在最小化窗口的后台标签页中执行并回传数据
+// WatchCat 助手：长轮询领取抓取任务，在最小化窗口的后台标签页执行并回传数据
+// MV3 后台脚本会被 Chrome 回收 → 用「长轮询 fetch 保持活跃 + alarm 定时唤醒兜底」
 'use strict';
 
 const SERVER = 'http://127.0.0.1:3000';
-let scraperWindowId = null;
+const WAIT_PATH = '/api/ext/wait';
 
-// 心跳：让服务知道扩展在线
-async function ping() {
-  try {
-    await fetch(`${SERVER}/api/ext/ping`, { method: 'POST' });
-  } catch { /* 服务未启动 */ }
-}
-ping();
-setInterval(ping, 20000);
+let scraperWindowId = null;
+let running = false;
 
 // 专用最小化窗口（用户无感；标签页都开在这里）
 async function getScraperWindow() {
@@ -98,13 +93,30 @@ async function runJob(job) {
   } catch { /* 服务未启动 */ }
 }
 
-async function poll() {
-  try {
-    const res = await fetch(`${SERVER}/api/ext/job`);
-    if (res.status !== 200) return;
-    const job = await res.json();
-    await runJob(job);
-  } catch { /* 没有任务或服务未启动 */ }
+// 长轮询主循环：fetch 挂起期间保持后台活跃；任务到达即时领取
+async function loop() {
+  if (running) return;
+  running = true;
+  while (true) {
+    try {
+      const res = await fetch(`${SERVER}${WAIT_PATH}`, { cache: 'no-store' });
+      if (res.status === 200) {
+        const job = await res.json();
+        await runJob(job);
+      }
+    } catch { /* 服务未启动，歇几秒再试 */ }
+    await new Promise((r) => setTimeout(r, 3000));
+  }
 }
-poll();
-setInterval(poll, 1500);
+
+// 兜底唤醒：后台被 Chrome 回收后由 alarm 拉起
+try {
+  chrome.alarms.create('keepalive', { periodInMinutes: 0.5 });
+  chrome.alarms.onAlarm.addListener((a) => {
+    if (a.name === 'keepalive') loop();
+  });
+} catch { /* alarms 不可用则忽略 */ }
+
+chrome.runtime.onInstalled.addListener(loop);
+chrome.runtime.onStartup.addListener(loop);
+loop();
