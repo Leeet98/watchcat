@@ -9,7 +9,8 @@ const { chromium } = require('playwright');
 const config = require('../config');
 
 const ROOT = path.join(__dirname, '..', '..');
-const USER_DATA_DIR = path.join(ROOT, 'data', 'browser-data');
+// v2：早期版本未加窗口偏移参数，可能产生可见窗口的残留实例；换新目录与旧实例彻底切割
+const USER_DATA_DIR = path.join(ROOT, 'data', 'browser-data-v2');
 const CHROME_APP = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
 let browserPromise = null;
@@ -56,12 +57,17 @@ async function launchChrome() {
     '--remote-debugging-port=0', // 随机端口，读取 DevToolsActivePort 获取
     '--no-first-run',
     '--no-default-browser-check',
-    '--window-size=1280,800',
-    // 关键：不用 --headless（headless 被 Akamai 识别，实测拦截），
-    // 改用 --no-startup-window：进程等同真实浏览器（无自动化痕迹）但不弹窗口
-    // 调试模式（设置里开启）时去掉该参数，即可看到浏览器窗口
+    // 关键：不用 --headless（headless 被 Akamai 识别，实测拦截）；
+    // --no-startup-window 只挡初始窗口，新标签页仍会冒窗 →
+    // 再把窗口挪到屏幕外（-32000,-32000），进程等同真实浏览器且全程不可见
+    '--no-startup-window',
+    '--window-size=800,600',
+    '--window-position=-32000,-32000',
   ];
-  if (!settings.headful_debug) args.push('--no-startup-window');
+  // 调试模式（设置里开启）时恢复正常窗口位置，便于人工观察
+  if (settings.headful_debug) {
+    args.splice(args.indexOf('--window-position=-32000,-32000'), 1, '--window-position=100,100');
+  }
 
   const proc = spawn(CHROME_APP, args, { stdio: 'ignore', detached: true });
   proc.unref(); // 不阻塞进程退出
@@ -75,16 +81,12 @@ function getBrowser() {
   return browserPromise;
 }
 
-// 默认持久化上下文（cookie 跨检查累积）
-async function getContext() {
+// 每次操作创建独立隐身上下文（cookie 不共享）
+// 实测结论：共享会话连续访问会被 Akamai 拦截；独立隐身会话 3/3 通过
+// 目标站商品页无需登录，独立会话没有代价；持久默认上下文保留给未来登录场景
+async function newSession({ allowImages = true } = {}) {
   const browser = await getBrowser();
-  return browser.contexts()[0];
-}
-
-// 打开页面
-// allowImages: true = 识别用（放行图片，要抓缩略图）；false = 监控检查用（屏蔽图片/字体/媒体提速）
-async function newPage({ allowImages = true } = {}) {
-  const context = await getContext();
+  const context = await browser.newContext();
   const page = await context.newPage();
   if (!allowImages) {
     await page.route('**/*', (route) => {
@@ -93,7 +95,7 @@ async function newPage({ allowImages = true } = {}) {
       return route.continue();
     });
   }
-  return page;
+  return { context, page };
 }
 
-module.exports = { getBrowser, getContext, newPage };
+module.exports = { getBrowser, newSession };
