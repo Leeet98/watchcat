@@ -38,7 +38,7 @@ async function recognize(url) {
   const page = await newPage({ allowImages: true });
   try {
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
-    await page.waitForTimeout(2000); // 等待嵌入 JSON / 首屏数据稳定
+    await page.waitForTimeout(4000); // 等待客户端注入的 JSON-LD / 嵌入 JSON 出现
 
     const blocked = await detectBlocked(page);
     if (blocked.blocked) {

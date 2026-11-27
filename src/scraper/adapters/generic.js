@@ -2,12 +2,14 @@
 // parseJsonLd / parseOgMeta 为纯函数，便于单元测试
 'use strict';
 
+const PRODUCT_TYPES = ['Product', 'ProductGroup', 'ProductModel'];
+
 function findProduct(node) {
   if (!node || typeof node !== 'object') return null;
-  if (node['@type'] === 'Product') return node;
+  if (PRODUCT_TYPES.includes(node['@type'])) return node;
   if (Array.isArray(node['@graph'])) {
     for (const g of node['@graph']) {
-      if (g && g['@type'] === 'Product') return g;
+      if (g && PRODUCT_TYPES.includes(g['@type'])) return g;
     }
   }
   return null;
@@ -34,7 +36,27 @@ function parseJsonLd(ldArray) {
     const offers = product.offers;
     const skus = [];
     let currency = null;
-    if (offers) {
+
+    // ProductGroup（多规格商品）：hasVariant 里的每个变体 = 一个 SKU
+    const variants = Array.isArray(product.hasVariant) ? product.hasVariant : [];
+    for (const v of variants) {
+      if (!v || typeof v !== 'object') continue;
+      const vOffers = Array.isArray(v.offers) ? v.offers[0] : v.offers;
+      const priceCents = vOffers ? toCents(vOffers.price) : null;
+      if (vOffers && vOffers.priceCurrency) currency = vOffers.priceCurrency;
+      const color = v.color || null;
+      const size = v.size || null;
+      const vName = v.name || [color, size].filter(Boolean).join(' / ') || '默认规格';
+      const availability = vOffers ? String(vOffers.availability || '') : '';
+      skus.push({
+        externalId: v.sku || null,
+        name: vName, color, size, priceCents,
+        inStock: vOffers ? (/instock/i.test(availability) ? 1 : 0) : 1,
+        currency,
+      });
+    }
+
+    if (offers && skus.length === 0) {
       const list = Array.isArray(offers) ? offers : [offers];
       for (const o of list) {
         if (!o || typeof o !== 'object') continue;

@@ -1,39 +1,84 @@
-// 浏览器管理：驱动本机 Chrome（已实测可用，见 docs/02-技术方案.md）
+// 浏览器管理：以「纯真 Chrome」方式启动（无任何自动化标记），通过 CDP 连接控制
+// 原因：Playwright 默认启动方式带 --enable-automation 等标记，被 Akamai 等反爬识别（实测 lululemon 拦截）
 'use strict';
 
+const fs = require('fs');
 const path = require('path');
+const { spawn } = require('child_process');
 const { chromium } = require('playwright');
 const config = require('../config');
 
 const ROOT = path.join(__dirname, '..', '..');
 const USER_DATA_DIR = path.join(ROOT, 'data', 'browser-data');
+const CHROME_APP = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
-// headless 模式默认 UA 带 "HeadlessChrome" 标记（Akamai 一看就拦），必须伪装成正常 Chrome
-// 注意：Chrome 大版本更新后记得同步这里（当前 157）
-const REAL_CHROME_UA =
-  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36';
+let browserPromise = null;
 
-let contextPromise = null;
+function delay(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
 
-// 单持久化上下文：cookie 跨检查累积（最诚实的指纹）
-function getContext() {
-  if (contextPromise) return contextPromise;
-  contextPromise = (async () => {
-    const settings = config.getSettings();
-    const context = await chromium.launchPersistentContext(USER_DATA_DIR, {
-      channel: 'chrome',
-      headless: !settings.headful_debug, // 调试模式可在设置里打开（显示窗口）
-      userAgent: REAL_CHROME_UA,
-      viewport: { width: 1280, height: 800 },
-      locale: 'en-US', // v1 固定 en-US（目标站均为英文站；区域由 IP/VPN 决定）
-      args: ['--disable-blink-features=AutomationControlled'],
-    });
-    await context.addInitScript(() => {
-      Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
-    });
-    return context;
-  })();
-  return contextPromise;
+// Chrome 启动后会在 user-data-dir 下写 DevToolsActivePort 文件（第一行端口、第二行 ws 路径）
+async function readDevToolsPort(portFile) {
+  for (let i = 0; i < 150; i++) {
+    try {
+      const content = fs.readFileSync(portFile, 'utf8').trim();
+      const port = content.split('\n')[0];
+      if (port) return Number(port);
+    } catch { /* 还没写好，继续等 */ }
+    await delay(100);
+  }
+  throw new Error('Chrome 启动超时');
+}
+
+async function launchChrome() {
+  fs.mkdirSync(USER_DATA_DIR, { recursive: true });
+  const portFile = path.join(USER_DATA_DIR, 'DevToolsActivePort');
+
+  // 1) 优先复用已存活的实例（Chrome 单实例机制：同目录第二次启动会秒退，所以不能重复 spawn）
+  try {
+    const content = fs.readFileSync(portFile, 'utf8').trim();
+    const port = Number(content.split('\n')[0]);
+    if (port) {
+      const existing = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
+      return existing; // 复用成功（cookie 会话也保留）
+    }
+  } catch { /* 无存活实例，走新建流程 */ }
+
+  // 2) 新建：先清目录（若目录被残留实例的旧锁占用，新建会被秒退），再 spawn
+  fs.rmSync(USER_DATA_DIR, { recursive: true, force: true });
+  fs.mkdirSync(USER_DATA_DIR, { recursive: true });
+  fs.writeFileSync(path.join(USER_DATA_DIR, '.watchcat-marker'), String(Date.now()));
+
+  const settings = config.getSettings();
+  const args = [
+    `--user-data-dir=${USER_DATA_DIR}`,
+    '--remote-debugging-port=0', // 随机端口，读取 DevToolsActivePort 获取
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--window-size=1280,800',
+    // 关键：不用 --headless（headless 被 Akamai 识别，实测拦截），
+    // 改用 --no-startup-window：进程等同真实浏览器（无自动化痕迹）但不弹窗口
+    // 调试模式（设置里开启）时去掉该参数，即可看到浏览器窗口
+  ];
+  if (!settings.headful_debug) args.push('--no-startup-window');
+
+  const proc = spawn(CHROME_APP, args, { stdio: 'ignore', detached: true });
+  proc.unref(); // 不阻塞进程退出
+
+  const port = await readDevToolsPort(portFile);
+  return chromium.connectOverCDP(`http://127.0.0.1:${port}`);
+}
+
+function getBrowser() {
+  if (!browserPromise) browserPromise = launchChrome();
+  return browserPromise;
+}
+
+// 默认持久化上下文（cookie 跨检查累积）
+async function getContext() {
+  const browser = await getBrowser();
+  return browser.contexts()[0];
 }
 
 // 打开页面
@@ -51,4 +96,4 @@ async function newPage({ allowImages = true } = {}) {
   return page;
 }
 
-module.exports = { getContext, newPage };
+module.exports = { getBrowser, getContext, newPage };
