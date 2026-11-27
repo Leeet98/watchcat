@@ -8,6 +8,17 @@ const WAIT_PATH = '/api/ext/wait';
 let scraperWindowId = null;
 let running = false;
 
+// 进度日志回传服务端（诊断用）
+function log(msg) {
+  try {
+    fetch(`${SERVER}/api/ext/log`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ msg: String(msg).slice(0, 300) }),
+    }).catch(() => {});
+  } catch { /* 忽略 */ }
+}
+
 // 专用最小化窗口（用户无感；标签页都开在这里）
 async function getScraperWindow() {
   if (scraperWindowId !== null) {
@@ -37,8 +48,11 @@ function extractPage() {
 async function runJob(job) {
   let data = { finalUrl: job.url, ld: [], og: {}, title: '', error: null };
   try {
+    log(`任务开始 ${job.jobId} → ${job.url.slice(0, 80)}`);
     const winId = await getScraperWindow();
+    log('窗口就绪: ' + winId);
     const tab = await chrome.tabs.create({ url: job.url, windowId: winId, active: false });
+    log('标签页已创建: ' + tab.id);
     // 等待页面加载完成（60 秒兜底）
     await new Promise((resolve) => {
       const listener = (tabId, info) => {
@@ -50,13 +64,17 @@ async function runJob(job) {
       chrome.tabs.onUpdated.addListener(listener);
       setTimeout(resolve, 60000);
     });
+    log('页面加载完成');
     await new Promise((r) => setTimeout(r, 4000)); // 等客户端注入的 JSON-LD
     const r = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: extractPage });
+    log('页面数据已提取');
     data = { ...data, ...(r[0] && r[0].result) };
     data.finalUrl = (tab.url && tab.url.startsWith('http')) ? tab.url : job.url;
     // 缩略图：由服务端根据 og:image URL 直接下载（页面内 fetch 会被 CORS 拦，实测服务端直连可行）
     await chrome.tabs.remove(tab.id).catch(() => {});
+    log('标签页已关闭');
   } catch (e) {
+    log('任务出错: ' + String(e && e.message || e));
     data.error = String(e.message || e);
   }
   try {
@@ -65,7 +83,10 @@ async function runJob(job) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ jobId: job.jobId, data }),
     });
-  } catch { /* 服务未启动 */ }
+    log('结果已回传');
+  } catch (e) {
+    log('结果回传失败: ' + String(e && e.message || e));
+  }
 }
 
 // 长轮询主循环：fetch 挂起期间保持后台活跃；任务到达即时领取

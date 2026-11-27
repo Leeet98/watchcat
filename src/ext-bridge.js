@@ -22,6 +22,12 @@ router.post('/ping', (req, res) => {
   res.json({ ok: true });
 });
 
+// 扩展进度日志（诊断）
+router.post('/log', (req, res) => {
+  console.log('[ext-log]', (req.body && req.body.msg) || '(空)');
+  res.json({ ok: true });
+});
+
 // 扩展长轮询：25 秒内无任务返回 204（保持扩展后台活跃，任务到达即时响应）
 router.get('/wait', (req, res) => {
   lastSeen = Date.now();
