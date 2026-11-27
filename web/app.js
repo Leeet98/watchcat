@@ -64,9 +64,16 @@
     alerting: { emoji: '😸', text: S.catAlerting },
   };
   function updateCat(state) {
+    const corner = $('#cat-corner');
+    corner.querySelectorAll('.cat-zzz, .cat-bubble').forEach((n) => n.remove());
     const v = CAT_VISUAL[state] || CAT_VISUAL.normal;
     $('#cat-corner-emoji').textContent = v.emoji;
     $('#cat-corner-text').textContent = v.text;
+    if (state === 'sleeping') {
+      corner.appendChild(el('span', 'cat-zzz', 'z z Z'));
+    } else if (state === 'alerting') {
+      corner.appendChild(el('span', 'cat-bubble', '喵!'));
+    }
   }
 
   // ---------- 渲染 ----------
@@ -79,9 +86,14 @@
     cards.textContent = '';
     for (const p of products) cards.appendChild(buildCard(p));
 
-    const next = summary && summary.next_check_at
-      ? new Date(summary.next_check_at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
-      : '—';
+    let next;
+    if (summary && summary.checking) {
+      next = S.checkingText;
+    } else {
+      next = summary && summary.next_check_at
+        ? new Date(summary.next_check_at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+        : '—';
+    }
     $('#footer-next').textContent = `${S.footerNextCheck} ${next}`;
     $('#footer-summary').textContent = `${S.footerSummary} ${products.length} ${S.footerMonitors}`;
 
@@ -429,6 +441,25 @@
     }
   });
 
-  // ---------- 猫咪角落 ----------
-  $('#cat-corner').addEventListener('click', () => updateCat(aggregateCat((summary && summary.products) || [])));
+  // ---------- 立即检查 ----------
+  $('#btn-check-now').addEventListener('click', async () => {
+    try {
+      const res = await fetch('/api/check-now', { method: 'POST' });
+      const d = await res.json();
+      $('#footer-next').textContent = `${S.footerNextCheck} ${d.running ? S.checkNowBusy : S.checkNowStart}`;
+      setTimeout(refresh, 2500);
+    } catch { /* 服务离线时轮询会提示 */ }
+  });
+
+  // ---------- 猫咪角落（点击安抚 Mochi = 确认提醒） ----------
+  $('#cat-corner').addEventListener('click', async () => {
+    try {
+      await fetch('/api/ack-alert', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      refresh();
+    } catch { /* 忽略 */ }
+  });
 })();

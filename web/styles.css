@@ -283,3 +283,41 @@ input:focus, select:focus { border-color: var(--accent); }
 .cat-corner:hover { transform: scale(1.06); }
 .cat-corner-emoji { font-size: 44px; }
 .cat-corner-text { font-size: 12px; color: var(--text-secondary); }
+
+/* 猫动画：睡觉浮动 zzZ / 醒啦「喵!」气泡 */
+.cat-zzz {
+  position: absolute;
+  top: -18px;
+  right: -8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sleep);
+  animation: zzzFloat 2.6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes zzzFloat {
+  0% { opacity: 0; transform: translateY(8px) scale(.7); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-14px) scale(1.05); }
+}
+.cat-bubble {
+  position: absolute;
+  top: -38px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--alert);
+  white-space: nowrap;
+  animation: bubblePop .9s ease;
+  pointer-events: none;
+}
+@keyframes bubblePop {
+  0% { opacity: 0; transform: translate(-50%, 10px) scale(.5); }
+  60% { opacity: 1; transform: translate(-50%, -4px) scale(1.08); }
+  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}

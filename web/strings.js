@@ -14,6 +14,10 @@ window.STRINGS = {
   footerNextCheck: '下次检查',
   footerSummary: '共',
   footerMonitors: '个商品',
+  // 检查状态
+  checkNowStart: 'Mochi 开始检查啦',
+  checkNowBusy: 'Mochi 正在检查中',
+  checkingText: 'Mochi 检查中…',
   // 服务状态
   serverOk: '服务运行中',
   serverDown: '服务未连接',

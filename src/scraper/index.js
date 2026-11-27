@@ -50,20 +50,27 @@ let lastFetchAt = 0;
 const MIN_GAP = 8000;
 let queue = Promise.resolve();
 
-async function doRecognize(url) {
-  let session = await newSession({ allowImages: true });
-  try {
-    let blocked = await loadAndCheck(session.page, url);
+// 打开商品页（含被拦自动换新会话重试一次）；返回 session 或 { blocked, reason }
+async function openProductPage(url, allowImages) {
+  let session = await newSession({ allowImages });
+  let blocked = await loadAndCheck(session.page, url);
+  if (blocked.blocked) {
+    await session.context.close().catch(() => {});
+    await new Promise((r) => setTimeout(r, 3000));
+    session = await newSession({ allowImages });
+    blocked = await loadAndCheck(session.page, url);
     if (blocked.blocked) {
       await session.context.close().catch(() => {});
-      await new Promise((r) => setTimeout(r, 3000));
-      session = await newSession({ allowImages: true });
-      blocked = await loadAndCheck(session.page, url);
-      if (blocked.blocked) {
-        return { ok: false, blocked: true, reason: blocked.reason };
-      }
+      return { blocked: true, reason: blocked.reason };
     }
+  }
+  return session;
+}
 
+async function doRecognize(url) {
+  const session = await openProductPage(url, true);
+  if (session.blocked) return { ok: false, blocked: true, reason: session.reason };
+  try {
     const page = session.page;
     const finalUrl = page.url();
     const adapter = pickAdapter(url);
@@ -93,6 +100,29 @@ async function doRecognize(url) {
   }
 }
 
+// 监控检查用抓取（不放行图片，不下载缩略图；M5）
+async function doScrape(url) {
+  const session = await openProductPage(url, false);
+  if (session.blocked) return { ok: false, blocked: true, reason: session.reason };
+  try {
+    const page = session.page;
+    const finalUrl = page.url();
+    const adapter = pickAdapter(url);
+    const result = await adapter.fetchProduct({ page, url });
+    const regionInfo = detectRegion(url, finalUrl, result.currency);
+    return {
+      ok: true,
+      name: result.name,
+      skus: result.skus || [],
+      currency: regionInfo.region.currency,
+      redirected: regionInfo.redirected,
+      warnings: result.warnings || [],
+    };
+  } finally {
+    await session.context.close().catch(() => {});
+  }
+}
+
 // 识别商品 URL → { ok, ... }（带缓存与最小间隔控制）
 async function recognize(url) {
   const hit = cache.get(url);
@@ -111,4 +141,17 @@ async function recognize(url) {
   return task;
 }
 
-module.exports = { recognize };
+// 监控检查抓取（不走识别缓存，保证数据新鲜；同样受最小间隔限制）
+function scrapeProduct(url) {
+  const task = queue.then(async () => {
+    const wait = MIN_GAP - (Date.now() - lastFetchAt);
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    const result = await doScrape(url);
+    lastFetchAt = Date.now();
+    return result;
+  });
+  queue = task.catch(() => {});
+  return task;
+}
+
+module.exports = { recognize, scrapeProduct };

@@ -5,6 +5,8 @@ const express = require('express');
 const db = require('./db/db');
 const config = require('./config');
 const scraper = require('./scraper');
+const scheduler = require('./scheduler');
+const { acknowledge } = require('./state-machine');
 const { MONITOR_MODES, CAT_STATES } = require('./shared/constants');
 
 const router = express.Router();
@@ -29,7 +31,8 @@ router.get('/summary', (req, res) => {
   res.json({
     products,
     settings: config.getSettings(),
-    next_check_at: null, // M5 调度实现后填充
+    next_check_at: scheduler.getNextCheckAt(),
+    checking: scheduler.isRunning(),
   });
 });
 
@@ -159,6 +162,25 @@ router.put('/skus/:id', (req, res) => {
   db.prepare(
     'UPDATE skus SET in_stock = ?, current_price_cents = ?, last_price_cents = CASE WHEN ? < last_price_cents THEN ? ELSE last_price_cents END, monitor_mode = ?, state = ?, updated_at = ? WHERE id = ?'
   ).run(inStock, priceCents, priceCents, priceCents, mode, state, now(), id);
+  res.json({ ok: true });
+});
+
+// ---------- 监控控制（M5） ----------
+router.post('/check-now', (req, res) => {
+  if (scheduler.isRunning()) {
+    return res.json({ ok: true, running: true }); // 已在检查中，不重复触发
+  }
+  scheduler.checkAll().catch((e) => console.error('手动检查失败:', e.message));
+  res.json({ ok: true, started: true });
+});
+
+router.post('/ack-alert', (req, res) => {
+  const productId = Number((req.body || {}).product_id);
+  if (productId) {
+    acknowledge(productId);
+  } else {
+    for (const p of db.prepare('SELECT id FROM products').all()) acknowledge(p.id);
+  }
   res.json({ ok: true });
 });
 

@@ -4,6 +4,7 @@
 const express = require('express');
 const path = require('path');
 const api = require('./api');
+const scheduler = require('./scheduler');
 
 const app = express();
 const PORT = Number(process.env.WATCHCAT_PORT || 3000);
@@ -16,4 +17,5 @@ app.use(express.static(path.join(ROOT, 'web')));
 
 app.listen(PORT, '127.0.0.1', () => {
   console.log(`🐱 WatchCat 服务已启动: http://127.0.0.1:${PORT}`);
+  scheduler.start();
 });
