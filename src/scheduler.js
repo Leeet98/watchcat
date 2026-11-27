@@ -36,11 +36,17 @@ function shuffle(arr) {
   return arr;
 }
 
-// 错误/被拦截：指数退避至 4×间隔
+// 错误/被拦截：指数退避
+// 普通错误：间隔的 1/2/4 倍（上限 4×间隔）；被拦截（反爬）：30 分钟起步、翻倍至 2 小时——避免反复重试触怒风控
 function recordFailure(p, status, msg) {
   const n = (consecutiveFails.get(p.id) || 0) + 1;
   consecutiveFails.set(p.id, n);
-  const backoff = intervalMs() * Math.min(2 ** (n - 1), 4);
+  let backoff;
+  if (status === CHECK_STATUS.BLOCKED) {
+    backoff = Math.min(30 * 60 * 1000 * 2 ** (n - 1), 2 * 60 * 60 * 1000);
+  } else {
+    backoff = intervalMs() * Math.min(2 ** (n - 1), 4);
+  }
   db.prepare(
     'UPDATE products SET last_check_status = ?, last_error = ?, backoff_until = ?, last_checked_at = ?, updated_at = ? WHERE id = ?'
   ).run(status, msg, Date.now() + backoff, Date.now(), Date.now(), p.id);
