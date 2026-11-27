@@ -437,6 +437,9 @@
     $('#s-result').textContent = S.sStopped;
   });
 
+  // ---------- 帮助 ----------
+  $('#btn-help').addEventListener('click', () => window.open('/guide', '_blank'));
+
   // ---------- 立即检查 ----------
   $('#btn-check-now').addEventListener('click', async () => {
     try {

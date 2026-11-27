@@ -7,6 +7,7 @@ window.STRINGS = {
   addMonitor: '添加监控',
   checkNow: '立即检查',
   settings: '设置',
+  help: '帮助',
   // 空状态
   emptyTitle: '还没有监控任何商品',
   emptyHint: '点「添加监控」，把商品交给 Mochi 盯着吧',
