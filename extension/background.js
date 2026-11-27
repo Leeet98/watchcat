@@ -42,7 +42,8 @@ function extractPage() {
   document.querySelectorAll('meta[property^="og:"]').forEach((m) => {
     og[m.getAttribute('property')] = m.getAttribute('content');
   });
-  return { ld, og, title: document.title };
+  const h1 = document.querySelector('h1');
+  return { ld, og, h1: h1 ? h1.textContent.trim() : '', title: document.title };
 }
 
 async function runJob(job) {
@@ -58,24 +59,26 @@ async function runJob(job) {
     let preExtracted = null;
     await new Promise((resolve) => {
       const started = Date.now();
+      let completeAt = null;
       const check = async () => {
         let ready = false;
         try {
           const t = await chrome.tabs.get(tab.id);
-          if (t.status === 'complete') ready = true;
+          if (t.status === 'complete' && completeAt === null) completeAt = Date.now();
         } catch { return resolve(); }
-        if (!ready) {
-          try {
-            const r = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: extractPage });
-            const d = r[0] && r[0].result;
-            if (d && d.ld && d.ld.some((x) => x && ['Product', 'ProductGroup', 'ProductModel'].includes(x['@type']))) {
-              ready = true;
-              preExtracted = d;
-            }
-          } catch { /* 页面尚未就绪 */ }
-        }
+        // 轮询探测 JSON-LD（complete 前后都探：部分页面数据注入比 complete 晚）
+        try {
+          const r = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: extractPage });
+          const d = r[0] && r[0].result;
+          if (d && d.ld && d.ld.some((x) => x && ['Product', 'ProductGroup', 'ProductModel'].includes(x['@type']))) {
+            ready = true;
+            preExtracted = d;
+          }
+        } catch { /* 页面尚未就绪 */ }
         if (ready) return resolve();
-        if (Date.now() - started > 60000) return resolve(); // 60 秒兜底
+        const now = Date.now();
+        if (completeAt !== null && now - completeAt > 15000) return resolve(); // complete 后再等 15 秒
+        if (now - started > 60000) return resolve(); // 总时长 60 秒兜底
         setTimeout(check, 3000);
       };
       check();

@@ -102,12 +102,14 @@ async function openProductPage(url, allowImages) {
   }
   console.log('[scraper] 扩展可用:', extOk);
   if (extOk) {
+    const isEmpty = (raw) =>
+      !raw || raw.error || (Array.isArray(raw.ld) && raw.ld.length === 0);
     let raw = await extBridge.extFetch(url, { allowImages });
-    if (!raw || raw.error) {
-      // 任务超时/失败（如扩展后台中途被回收）→ 重试一次
+    if (isEmpty(raw)) {
+      // 任务超时/失败/页面数据未就绪（如数据注入慢）→ 重试一次
       raw = await extBridge.extFetch(url, { allowImages });
     }
-    if (raw && !raw.error) {
+    if (raw && !raw.error && !(Array.isArray(raw.ld) && raw.ld.length === 0)) {
       const blocked = blockedFromRaw({ title: raw.title, finalUrl: raw.finalUrl });
       if (!blocked.blocked) return { ext: true, raw };
     }
@@ -131,16 +133,16 @@ async function openProductPage(url, allowImages) {
 
 // 扩展通道解析（复用 generic 的纯解析函数）
 function parseExtRaw(url, raw) {
-  const parsed = parseRaw(raw.ld, raw.og, raw.title);
+  const parsed = parseRaw(raw.ld, raw.og, raw.title, raw.h1);
   const regionInfo = detectRegion(url, raw.finalUrl, parsed.currency);
   return { ...parsed, region: regionInfo.region, redirected: regionInfo.redirected, finalUrl: raw.finalUrl };
 }
 
-function parseRaw(ld, og, title) {
+function parseRaw(ld, og, title, h1) {
   const p = generic.parseJsonLd(ld) || {};
   const o = generic.parseOgMeta(og);
   return {
-    name: p.name || o.name || title || null,
+    name: p.name || o.name || h1 || title || null,
     imageUrl: p.imageUrl || o.imageUrl || null,
     skus: p.skus || [],
     currency: p.currency || null,
