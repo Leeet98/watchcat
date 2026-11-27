@@ -92,7 +92,14 @@ async function loadAndCheck(page, url) {
 //   { ext: true, raw }（扩展通道） | { context, page }（隐形 Chrome 通道） | { blocked, reason }
 async function openProductPage(url, allowImages) {
   // 1) 优先：用户真实浏览器扩展（信任档案，Akamai 放行；不弹窗）
-  const extOk = extBridge.extAvailable();
+  let extOk = extBridge.extAvailable();
+  if (!extOk) {
+    // 扩展最近在线过（如刚重连/服务刚重启）→ 等它回来，最长 15 秒
+    for (let i = 0; i < 15 && !extOk; i++) {
+      await sleep(1000);
+      extOk = extBridge.extAvailable();
+    }
+  }
   console.log('[scraper] 扩展可用:', extOk);
   if (extOk) {
     const raw = await extBridge.extFetch(url, { allowImages });
