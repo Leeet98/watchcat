@@ -9,7 +9,7 @@ window.STRINGS = {
   settings: '设置',
   // 空状态
   emptyTitle: '还没有监控任何商品',
-  emptyHint: '点「添加监控」，把商品交给猫咪盯着吧',
+  emptyHint: '点「添加监控」，把商品交给 Mochi 盯着吧',
   // 底栏
   footerNextCheck: '下次检查',
   footerSummary: '共',
@@ -18,15 +18,15 @@ window.STRINGS = {
   serverOk: '服务运行中',
   serverDown: '服务未连接',
   // 猫咪
-  catNormal: '猫咪待命中',
-  catSleeping: '猫咪睡觉中 zzZ',
-  catAlerting: '猫咪醒啦！喵！',
+  catNormal: 'Mochi 待命中',
+  catSleeping: 'Mochi 睡觉中 zzZ',
+  catAlerting: 'Mochi 醒啦！喵！',
   // 添加监控弹窗
   addTitle: '添加监控',
   tabUrl: 'URL 识别',
   tabManual: '手动添加',
   urlPlaceholder: '粘贴商品链接，如 https://shop.lululemon.com/en-ca/p/…',
-  urlHint: '粘贴后点击「识别」，猫咪会去抓取商品名称、缩略图和全部规格',
+  urlHint: '粘贴后点击「识别」，Mochi 会去抓取商品名称、缩略图和全部规格',
   recognize: '识别',
   urlComingSoon: 'URL 识别功能开发中，敬请期待（M3）',
   fName: '商品名称',
