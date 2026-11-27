@@ -215,6 +215,34 @@ input:focus, select:focus { border-color: var(--accent); }
 .modal-foot { display: flex; gap: 8px; justify-content: flex-end; padding-top: 4px; }
 .form-error { color: var(--alert); font-size: 13px; min-height: 18px; }
 .recognize-note { color: var(--text-secondary); font-size: 13px; }
+.recognize-loading { color: var(--text-secondary); font-size: 14px; }
+.recognize-error { color: var(--alert); font-size: 13px; }
+
+/* 识别结果预览 */
+.recog-preview {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.recog-head { display: flex; gap: 10px; align-items: flex-start; }
+.recog-thumb {
+  width: 64px; height: 64px;
+  border-radius: 8px;
+  background: var(--card);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.recog-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.recog-name { font-size: 14px; line-height: 1.4; }
+.recog-row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.recog-row .sku-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recog-row select { width: 96px; font-size: 13px; padding: 5px 6px; }
+.recog-actions { display: flex; gap: 8px; justify-content: flex-end; }
 
 /* 猫咪角落 */
 .cat-corner {

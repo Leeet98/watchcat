@@ -4,6 +4,7 @@
 const express = require('express');
 const db = require('./db/db');
 const config = require('./config');
+const scraper = require('./scraper');
 const { MONITOR_MODES, CAT_STATES } = require('./shared/constants');
 
 const router = express.Router();
@@ -32,9 +33,9 @@ router.get('/summary', (req, res) => {
   });
 });
 
-// ---------- 商品（手动添加，M2） ----------
+// ---------- 商品（手动添加 + URL 识别结果保存） ----------
 router.post('/products', (req, res) => {
-  const { name, url, skus } = req.body || {};
+  const { name, url, skus, manual, adapter, region_code, currency, thumbnail_path } = req.body || {};
   if (!name || typeof name !== 'string' || !name.trim()) {
     return res.status(400).json({ error: '商品名称不能为空' });
   }
@@ -43,12 +44,22 @@ router.post('/products', (req, res) => {
   }
   const t = now();
   const insertProduct = db.prepare(
-    `INSERT INTO products(url, name, manual, created_at, updated_at)
-     VALUES(?, ?, 1, ?, ?)`
+    `INSERT INTO products(url, name, thumbnail_path, adapter, site, region_code, currency, manual, created_at, updated_at)
+     VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   );
   let info;
   try {
-    info = insertProduct.run(url && url.trim() ? url.trim() : null, name.trim(), t, t);
+    info = insertProduct.run(
+      url && url.trim() ? url.trim() : null,
+      name.trim(),
+      thumbnail_path || null,
+      adapter || null,
+      adapter || null,
+      region_code || null,
+      currency || null,
+      manual ? 1 : 0,
+      t, t
+    );
   } catch (e) {
     if (String(e.message).includes('UNIQUE')) {
       return res.status(409).json({ error: '这个链接已经添加过了' });
@@ -57,9 +68,9 @@ router.post('/products', (req, res) => {
   }
   const productId = info.lastInsertRowid;
   const insertSku = db.prepare(
-    `INSERT INTO skus(product_id, name, color, size, in_stock, current_price_cents, last_price_cents,
+    `INSERT INTO skus(product_id, external_id, name, color, size, in_stock, current_price_cents, last_price_cents,
                       monitor_mode, state, created_at, updated_at)
-     VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+     VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   );
   for (const s of skus) {
     const color = String(s.color || '').trim();
@@ -69,13 +80,38 @@ router.post('/products', (req, res) => {
     const mode =
       s.monitor_mode === MONITOR_MODES.IN_STOCK ? MONITOR_MODES.IN_STOCK : MONITOR_MODES.PRICE_DROP;
     const state = inStock ? CAT_STATES.NORMAL : CAT_STATES.SLEEPING;
-    const skuName = [color, size].filter(Boolean).join(' / ') || '默认规格';
+    const skuName = s.name || [color, size].filter(Boolean).join(' / ') || '默认规格';
     insertSku.run(
-      productId, skuName, color || null, size || null, inStock, priceCents, priceCents,
-      mode, state, t, t
+      productId, s.external_id || null, skuName, color || null, size || null,
+      inStock, priceCents, priceCents, mode, state, t, t
     );
   }
   res.json({ ok: true, id: productId });
+});
+
+// ---------- URL 识别（M3） ----------
+function friendlyError(e) {
+  const msg = String(e.message || '');
+  if (/net::ERR_/.test(msg)) {
+    return '网络连接失败：请确认 Clash 代理已开启，并选择了该网站对应区域的节点';
+  }
+  if (/Timeout|timeout/i.test(msg)) {
+    return '网页加载超时：可能是网络慢或该网站限制了访问';
+  }
+  return msg;
+}
+
+router.post('/recognize', async (req, res) => {
+  const url = ((req.body && req.body.url) || '').trim();
+  if (!url) return res.status(400).json({ error: '请先粘贴商品链接' });
+  if (!/^https?:\/\//i.test(url)) return res.status(400).json({ error: '链接格式不对，需要以 http:// 或 https:// 开头' });
+  try {
+    const r = await scraper.recognize(url);
+    if (!r.ok && r.error) r.error = friendlyError({ message: r.error });
+    res.json(r);
+  } catch (e) {
+    res.json({ ok: false, error: friendlyError(e) });
+  }
 });
 
 router.delete('/products/:id', (req, res) => {

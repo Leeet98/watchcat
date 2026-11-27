@@ -11,6 +11,7 @@ const ROOT = path.join(__dirname, '..');
 
 app.use(express.json());
 app.use('/api', api);
+app.use('/thumbnails', express.static(path.join(ROOT, 'data', 'thumbnails')));
 app.use(express.static(path.join(ROOT, 'web')));
 
 app.listen(PORT, '127.0.0.1', () => {

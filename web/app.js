@@ -184,13 +184,138 @@
   modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
   document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => switchTab(t.dataset.tab)));
 
-  // ---------- URL 识别标签页（M3 实现） ----------
-  $('#btn-recognize').addEventListener('click', () => {
+  // ---------- URL 识别标签页（M3） ----------
+  $('#btn-recognize').addEventListener('click', async () => {
+    const url = $('#url-input').value.trim();
     const box = $('#recognize-result');
     box.textContent = '';
-    const msg = el('div', 'recognize-note', S.urlComingSoon);
-    box.appendChild(msg);
+    if (!url) {
+      box.appendChild(el('div', 'recognize-error', S.needUrl));
+      return;
+    }
+    box.appendChild(el('div', 'recognize-loading', '🐈 ' + S.recognizing));
+    try {
+      const res = await fetch('/api/recognize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url }),
+      });
+      const data = await res.json();
+      renderRecognizeResult(box, data, url);
+    } catch {
+      box.textContent = '';
+      box.appendChild(el('div', 'recognize-error', S.recognizeError));
+    }
   });
+
+  function renderRecognizeResult(box, data, url) {
+    box.textContent = '';
+    if (!data.ok) {
+      if (data.blocked) {
+        box.appendChild(el('div', 'recognize-error', `😿 ${S.blockedMsg}（${data.reason}）`));
+      } else {
+        box.appendChild(el('div', 'recognize-error', `😿 ${data.error || S.recognizeError}`));
+      }
+      return;
+    }
+
+    const preview = el('div', 'recog-preview');
+    const head = el('div', 'recog-head');
+    const thumb = el('div', 'recog-thumb');
+    if (data.thumbnail) {
+      const img = el('img');
+      img.src = `/thumbnails/${data.thumbnail}`;
+      thumb.appendChild(img);
+    } else {
+      thumb.textContent = '🐈';
+    }
+    head.appendChild(thumb);
+    const info = el('div');
+    info.appendChild(el('div', 'recog-name', data.name || '（未识别到名称）'));
+    const badges = el('div', 'card-badges');
+    const regionText = data.region && (data.region.code || data.region.currency)
+      ? regionLabel(data.region.code, data.region.currency)
+      : S.regionUnknown;
+    badges.appendChild(el('span', 'badge badge-region', regionText));
+    if (data.redirected) badges.appendChild(el('span', 'badge badge-manual', `⚠️ ${S.vpnWarning}`));
+    info.appendChild(badges);
+    head.appendChild(info);
+    preview.appendChild(head);
+
+    if (data.warnings && data.warnings.length) {
+      preview.appendChild(el('div', 'recognize-note', `⚠️ ${data.warnings.join('；')}`));
+    }
+
+    const hint = el('div', 'recognize-note', S.skuSelectHint);
+    preview.appendChild(hint);
+
+    const rows = [];
+    for (const s of data.skus || []) {
+      const row = el('div', 'recog-row');
+      const cb = el('input'); cb.type = 'checkbox'; cb.checked = true;
+      const priceText = s.priceCents !== null && s.priceCents !== undefined
+        ? formatPrice(s.priceCents, data.region && data.region.currency)
+        : '';
+      row.appendChild(cb);
+      row.appendChild(el('span', 'sku-name', s.name || '默认规格'));
+      row.appendChild(el('span', null, priceText));
+      const mode = el('select');
+      const m1 = el('option'); m1.value = 'price_drop'; m1.textContent = S.modePriceDrop;
+      const m2 = el('option'); m2.value = 'in_stock'; m2.textContent = S.modeInStock;
+      mode.append(m1, m2);
+      row.appendChild(mode);
+      preview.appendChild(row);
+      rows.push({ row, cb, mode, sku: s });
+    }
+
+    const actions = el('div', 'recog-actions');
+    const saveBtn = el('button', 'btn btn-primary', S.save);
+    saveBtn.addEventListener('click', async () => {
+      const picked = rows.filter((r) => r.cb.checked).map((r) => ({
+        external_id: r.sku.externalId,
+        name: r.sku.name,
+        color: r.sku.color,
+        size: r.sku.size,
+        price: r.sku.priceCents !== null && r.sku.priceCents !== undefined ? r.sku.priceCents / 100 : null,
+        in_stock: r.sku.inStock ? 1 : 0,
+        monitor_mode: r.mode.value,
+      }));
+      if (picked.length === 0) {
+        box.insertBefore(el('div', 'recognize-error', S.needSku), preview);
+        return;
+      }
+      try {
+        const res = await fetch('/api/products', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: data.name || url,
+            url,
+            manual: 0,
+            adapter: data.adapter,
+            region_code: data.region ? data.region.code : null,
+            currency: data.region ? data.region.currency : null,
+            thumbnail_path: data.thumbnail,
+            skus: picked,
+          }),
+        });
+        const r2 = await res.json();
+        if (!res.ok) {
+          box.insertBefore(el('div', 'recognize-error', r2.error || S.recognizeError), preview);
+          return;
+        }
+        closeModal();
+        refresh();
+      } catch {
+        box.insertBefore(el('div', 'recognize-error', S.recognizeError), preview);
+      }
+    });
+    const cancelBtn = el('button', 'btn', S.cancel);
+    cancelBtn.addEventListener('click', () => { box.textContent = ''; });
+    actions.append(saveBtn, cancelBtn);
+    preview.appendChild(actions);
+    box.appendChild(preview);
+  }
 
   // ---------- 手动添加表单 ----------
   const skuList = $('#m-skus');
