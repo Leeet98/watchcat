@@ -90,9 +90,20 @@ function getBrowser() {
 // 实测结论：共享会话连续访问会被 Akamai 拦截；独立隐身会话 3/3 通过
 // 目标站商品页无需登录，独立会话没有代价；持久默认上下文保留给未来登录场景
 async function newSession({ allowImages = true } = {}) {
-  const browser = await getBrowser();
-  const context = await browser.newContext();
-  const page = await context.newPage();
+  let browser;
+  let context;
+  let page;
+  try {
+    browser = await getBrowser();
+    context = await browser.newContext();
+    page = await context.newPage();
+  } catch {
+    // 浏览器进程已死/连接失效 → 重置缓存，重新启动 Chrome 再试一次
+    browserPromise = null;
+    browser = await getBrowser();
+    context = await browser.newContext();
+    page = await context.newPage();
+  }
   if (!allowImages) {
     await page.route('**/*', (route) => {
       const type = route.request().resourceType();

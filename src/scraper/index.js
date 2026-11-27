@@ -102,12 +102,16 @@ async function openProductPage(url, allowImages) {
   }
   console.log('[scraper] 扩展可用:', extOk);
   if (extOk) {
-    const raw = await extBridge.extFetch(url, { allowImages });
+    let raw = await extBridge.extFetch(url, { allowImages });
+    if (!raw || raw.error) {
+      // 任务超时/失败（如扩展后台中途被回收）→ 重试一次
+      raw = await extBridge.extFetch(url, { allowImages });
+    }
     if (raw && !raw.error) {
       const blocked = blockedFromRaw({ title: raw.title, finalUrl: raw.finalUrl });
       if (!blocked.blocked) return { ext: true, raw };
     }
-    // 扩展失败/被拦 → 回退隐形 Chrome
+    // 扩展两次都失败/被拦 → 回退隐形 Chrome
   }
   // 2) 兜底：隐形 Chrome（无窗口真实浏览器进程）
   let session = await newSession({ allowImages });
