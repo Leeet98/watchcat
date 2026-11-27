@@ -10,11 +10,7 @@ const pending = new Map(); // jobId → job
 let lastSeen = 0;
 console.log('[ext] 模块加载, 队列实例标识:', queue.length === 0 ? 'fresh' : 'reused');
 
-// 临时诊断日志（排查扩展连接问题用）
-router.use((req, res, next) => {
-  console.log('[ext]', req.method, req.path, '| from', req.ip);
-  next();
-});
+// 任务级日志保留（入队/领取/超时/结果）；请求级日志不记，避免日志膨胀
 
 // 扩展心跳
 router.post('/ping', (req, res) => {
@@ -83,14 +79,6 @@ router.post('/result', (req, res) => {
     job.resolve(data || {});
   }
   res.json({ ok: true });
-});
-
-// 临时探测：直接返回扩展抓取的原始数据（诊断用）
-router.post('/debug-raw', async (req, res) => {
-  const url = (req.body && req.body.url) || '';
-  if (!url) return res.status(400).json({ error: 'no url' });
-  const raw = await extFetch(url, { allowImages: false });
-  res.json(raw || { error: 'ext 超时/不可用' });
 });
 
 // 扩展最近 60 秒内有心跳 = 可用
