@@ -41,6 +41,7 @@ window.STRINGS = {
   vpnWarning: '页面跳转到了其他域名，请检查代理区域',
   priceListHint: '勾选要监控的颜色（降价模式下尺码同价，按颜色看即可）',
   stockListHint: '勾选要监控的规格（颜色 × 尺码）',
+  cachedNote: '使用最近一次识别结果，未重新抓取',
   fName: '商品名称',
   fNamePlaceholder: '如 Scuba Evolve 全拉链连帽衫',
   fUrl: '商品链接（可选）',

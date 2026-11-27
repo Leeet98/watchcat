@@ -267,6 +267,9 @@
     head.appendChild(info);
     preview.appendChild(head);
 
+    if (data.cached) {
+      preview.appendChild(el('div', 'recognize-note', `⚡ ${S.cachedNote}`));
+    }
     if (data.warnings && data.warnings.length) {
       preview.appendChild(el('div', 'recognize-note', `⚠️ ${data.warnings.join('；')}`));
     }
