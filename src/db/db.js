@@ -15,11 +15,11 @@ const db = new Database(DB_PATH);
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 
-// 迁移：CREATE TABLE IF NOT EXISTS 幂等执行
-db.exec(`
+// products 表 SQL（v2：新增 monitor_mode 商品级模式，同一 URL 不同模式可重复添加）
+const PRODUCTS_SQL = `
 CREATE TABLE IF NOT EXISTS products (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  url TEXT UNIQUE,
+  url TEXT,
   name TEXT,
   thumbnail_path TEXT,
   adapter TEXT,
@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS products (
   region_code TEXT,
   currency TEXT,
   manual INTEGER DEFAULT 0,
+  monitor_mode TEXT NOT NULL DEFAULT 'price_drop',
   enabled INTEGER DEFAULT 1,
   last_check_status TEXT,
   last_checked_at INTEGER,
@@ -34,9 +35,11 @@ CREATE TABLE IF NOT EXISTS products (
   backoff_until INTEGER,
   last_promo_text TEXT DEFAULT '',
   created_at INTEGER,
-  updated_at INTEGER
-);
+  updated_at INTEGER,
+  UNIQUE(url, monitor_mode)
+);`;
 
+const OTHER_TABLES_SQL = `
 CREATE TABLE IF NOT EXISTS skus (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
@@ -78,6 +81,44 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT
 );
-`);
+`;
+
+// 迁移：老版本 products 表无 monitor_mode 列 → 重建（保留数据）
+const oldCols = db.prepare("SELECT name FROM pragma_table_info('products')").all().map((r) => r.name);
+const needsRebuild = oldCols.length > 0 && !oldCols.includes('monitor_mode');
+
+db.exec(PRODUCTS_SQL);
+db.exec(OTHER_TABLES_SQL);
+
+if (needsRebuild) {
+  // 清掉上次迁移失败可能留下的 products_old
+  db.exec("DROP TABLE IF EXISTS products_old");
+  db.exec('PRAGMA foreign_keys = OFF');
+  const fkOn = db.pragma('foreign_keys', { simple: true });
+  if (fkOn) {
+    // 关不掉外键约束（异常情况）：放弃重建唯一索引，仅加列，保数据保可用优先
+    db.exec('PRAGMA foreign_keys = ON');
+    try {
+      db.exec("ALTER TABLE products ADD COLUMN monitor_mode TEXT NOT NULL DEFAULT 'price_drop'");
+    } catch { /* 列已存在 */ }
+  } else {
+    const tx = db.transaction(() => {
+      db.exec('ALTER TABLE products RENAME TO products_old');
+      db.exec(PRODUCTS_SQL);
+      db.exec(`
+        INSERT INTO products(id, url, name, thumbnail_path, adapter, site, region_code, currency,
+                             manual, monitor_mode, enabled, last_check_status, last_checked_at,
+                             last_error, backoff_until, last_promo_text, created_at, updated_at)
+        SELECT id, url, name, thumbnail_path, adapter, site, region_code, currency,
+               manual, 'price_drop', enabled, last_check_status, last_checked_at,
+               last_error, backoff_until, last_promo_text, created_at, updated_at
+        FROM products_old
+      `);
+      db.exec('DROP TABLE products_old');
+    });
+    tx();
+    db.exec('PRAGMA foreign_keys = ON');
+  }
+}
 
 module.exports = db;

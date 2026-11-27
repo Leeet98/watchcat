@@ -34,18 +34,22 @@ router.get('/summary', (req, res) => {
 });
 
 // ---------- 商品（手动添加 + URL 识别结果保存） ----------
+// 提醒方式在商品级前置选择（降价提醒=按颜色，有货提醒=按颜色×尺码），所有 SKU 同模式
 router.post('/products', (req, res) => {
-  const { name, url, skus, manual, adapter, region_code, currency, thumbnail_path } = req.body || {};
+  const { name, url, skus, manual, adapter, region_code, currency, thumbnail_path, monitor_mode } =
+    req.body || {};
   if (!name || typeof name !== 'string' || !name.trim()) {
     return res.status(400).json({ error: '商品名称不能为空' });
   }
   if (!Array.isArray(skus) || skus.length === 0) {
     return res.status(400).json({ error: '请至少添加一个规格' });
   }
+  const mode =
+    monitor_mode === MONITOR_MODES.IN_STOCK ? MONITOR_MODES.IN_STOCK : MONITOR_MODES.PRICE_DROP;
   const t = now();
   const insertProduct = db.prepare(
-    `INSERT INTO products(url, name, thumbnail_path, adapter, site, region_code, currency, manual, created_at, updated_at)
-     VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO products(url, name, thumbnail_path, adapter, site, region_code, currency, manual, monitor_mode, created_at, updated_at)
+     VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   );
   let info;
   try {
@@ -58,11 +62,12 @@ router.post('/products', (req, res) => {
       region_code || null,
       currency || null,
       manual ? 1 : 0,
+      mode,
       t, t
     );
   } catch (e) {
     if (String(e.message).includes('UNIQUE')) {
-      return res.status(409).json({ error: '这个链接已经添加过了' });
+      return res.status(409).json({ error: '这个链接已经添加过了（同一种提醒方式）' });
     }
     throw e;
   }
@@ -77,10 +82,9 @@ router.post('/products', (req, res) => {
     const size = String(s.size || '').trim();
     const inStock = s.in_stock ? 1 : 0;
     const priceCents = Math.max(0, Math.round(Number(s.price) * 100) || 0);
-    const mode =
-      s.monitor_mode === MONITOR_MODES.IN_STOCK ? MONITOR_MODES.IN_STOCK : MONITOR_MODES.PRICE_DROP;
     const state = inStock ? CAT_STATES.NORMAL : CAT_STATES.SLEEPING;
-    const skuName = s.name || [color, size].filter(Boolean).join(' / ') || '默认规格';
+    // 显示名只保留规格本身（颜色/尺码），不带商品名
+    const skuName = [color, size].filter(Boolean).join(' / ') || s.name || '默认规格';
     insertSku.run(
       productId, s.external_id || null, skuName, color || null, size || null,
       inStock, priceCents, priceCents, mode, state, t, t

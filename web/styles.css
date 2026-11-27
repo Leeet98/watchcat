@@ -112,7 +112,7 @@ body {
 
 .card-skus { border-top: 1px dashed var(--border); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
 .sku-row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-.sku-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sku-name { flex: 1; min-width: 0; word-break: break-word; } /* 完整展示规格，不截断 */
 .sku-price { font-weight: 600; }
 .sku-price .arrow-down { color: var(--ok); }
 .sku-price .arrow-up { color: var(--alert); }
@@ -159,9 +159,9 @@ body {
 .modal {
   background: #fff;
   border-radius: 14px;
-  width: 560px;
-  max-width: 92vw;
-  max-height: 84vh;
+  width: 640px;
+  max-width: 94vw;
+  max-height: 86vh;
   display: flex;
   flex-direction: column;
   box-shadow: 0 12px 40px rgba(74, 85, 104, .2);
@@ -183,6 +183,28 @@ body {
 }
 .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
 .tab-panel { padding: 16px 20px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+
+/* 提醒方式选择（第 1 步，商品级） */
+.mode-picker { padding: 14px 20px 4px; }
+.mode-options { display: flex; gap: 10px; margin-top: 6px; }
+.mode-option {
+  flex: 1;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+  background: #fff;
+  transition: all .15s ease;
+}
+.mode-option:has(input:checked) { border-color: var(--accent); background: var(--card); }
+.mode-option input { margin-top: 3px; }
+.mode-desc { font-size: 12px; color: var(--text-secondary); font-weight: normal; margin-top: 2px; }
+
+/* 降价模式下隐藏手动表单的尺码输入 */
+.modal.mode-price .sku-size { display: none; }
 
 .url-hint { font-size: 13px; color: var(--text-secondary); }
 .url-row { display: flex; gap: 8px; }
@@ -240,7 +262,7 @@ input:focus, select:focus { border-color: var(--accent); }
 .recog-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .recog-name { font-size: 14px; line-height: 1.4; }
 .recog-row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-.recog-row .sku-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recog-row .sku-name { flex: 1; min-width: 0; word-break: break-word; } /* 完整展示规格，不截断 */
 .recog-row select { width: 96px; font-size: 13px; padding: 5px 6px; }
 .recog-actions { display: flex; gap: 8px; justify-content: flex-end; }
 

@@ -45,14 +45,36 @@
         <h2 data-s="addTitle"></h2>
         <button id="modal-close" class="modal-close" aria-label="关闭">×</button>
       </div>
+
+      <!-- 第 1 步：提醒方式（前置，商品级） -->
+      <div class="mode-picker">
+        <div class="field-label" data-s="step1Mode"></div>
+        <div class="mode-options">
+          <label class="mode-option">
+            <input type="radio" name="monitor-mode" value="price_drop" checked>
+            <div class="mode-option-body">
+              <b data-s="modePriceDrop"></b>
+              <div class="mode-desc" data-s="modePriceDesc"></div>
+            </div>
+          </label>
+          <label class="mode-option">
+            <input type="radio" name="monitor-mode" value="in_stock">
+            <div class="mode-option-body">
+              <b data-s="modeInStock"></b>
+              <div class="mode-desc" data-s="modeInStockDesc"></div>
+            </div>
+          </label>
+        </div>
+      </div>
+
       <div class="modal-tabs">
         <button class="tab" data-tab="url" data-s="tabUrl"></button>
         <button class="tab active" data-tab="manual" data-s="tabManual"></button>
       </div>
 
-      <!-- URL 识别标签页（M3 实现） -->
+      <!-- URL 识别标签页 -->
       <div class="tab-panel hidden" data-panel="url">
-        <p class="url-hint" data-s="urlHint"></p>
+        <p class="url-hint" data-s="step2Url"></p>
         <div class="url-row">
           <input id="url-input" type="url" data-s-placeholder="urlPlaceholder">
           <button id="btn-recognize" class="btn btn-primary" data-s="recognize"></button>

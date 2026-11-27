@@ -63,6 +63,11 @@ async function launchChrome() {
     '--no-startup-window',
     '--window-size=800,600',
     '--window-position=-32000,-32000',
+    // 抑制各种弹窗/气泡（后台监控时绝不允许打扰用户）
+    '--noerrdialogs',
+    '--disable-session-crashed-bubble',
+    '--disable-infobars',
+    '--hide-crash-restore-bubble',
   ];
   // 调试模式（设置里开启）时恢复正常窗口位置，便于人工观察
   if (settings.headful_debug) {
@@ -97,5 +102,17 @@ async function newSession({ allowImages = true } = {}) {
   }
   return { context, page };
 }
+
+// 服务被终止时优雅关闭浏览器，避免下次启动出现「Chrome 未正常关闭」恢复气泡
+async function shutdown() {
+  try {
+    if (browserPromise) {
+      const b = await browserPromise;
+      await b.close().catch(() => {});
+    }
+  } catch { /* 忽略 */ }
+}
+process.once('SIGTERM', () => shutdown().then(() => process.exit(0)));
+process.once('SIGINT', () => shutdown().then(() => process.exit(0)));
 
 module.exports = { getBrowser, newSession };
