@@ -3,7 +3,7 @@
   "name": "WatchCat 助手",
   "version": "0.1.0",
   "description": "为 WatchCat 看门猫提供商品页面抓取。仅在本机与 WatchCat 本地服务通信，不上传任何数据到其他地方。",
-  "permissions": ["tabs", "scripting"],
+  "permissions": ["tabs", "scripting", "alarms"],
   "host_permissions": ["http://*/*", "https://*/*"],
   "background": { "service_worker": "background.js" }
 }
