@@ -231,7 +231,7 @@
   modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
 
   // ---------- URL 识别 ----------
-  $('#btn-recognize').addEventListener('click', async () => {
+  async function recognizeFlow(force) {
     const url = $('#url-input').value.trim();
     const box = $('#recognize-result');
     box.textContent = '';
@@ -244,7 +244,7 @@
       const res = await fetch('/api/recognize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url }),
+        body: JSON.stringify({ url, force: Boolean(force) }),
       });
       const data = await res.json();
       lastRecog = { data, url };
@@ -253,7 +253,9 @@
       box.textContent = '';
       box.appendChild(el('div', 'recognize-error', S.recognizeError));
     }
-  });
+  }
+  $('#btn-recognize').addEventListener('click', () => recognizeFlow(false));
+  $('#btn-force').addEventListener('click', () => recognizeFlow(true));
 
   // 按当前提醒方式渲染识别结果：降价=按颜色（尺码同价）；有货=颜色×尺码
   function renderRecognizeResult(box, data, url) {

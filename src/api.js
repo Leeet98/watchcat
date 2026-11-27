@@ -116,7 +116,7 @@ router.post('/recognize', async (req, res) => {
   if (!url) return res.status(400).json({ error: '请先粘贴商品链接' });
   if (!/^https?:\/\//i.test(url)) return res.status(400).json({ error: '链接格式不对，需要以 http:// 或 https:// 开头' });
   try {
-    const r = await scraper.recognize(url);
+    const r = await scraper.recognize(url, { force: Boolean(req.body && req.body.force) });
     if (!r.ok && r.error) r.error = friendlyError({ message: r.error });
     res.json(r);
   } catch (e) {

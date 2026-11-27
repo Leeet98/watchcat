@@ -228,11 +228,13 @@ function usable(result) {
   return Boolean(result && result.ok && result.name && Array.isArray(result.skus) && result.skus.length > 0);
 }
 
-// 识别（30 分钟缓存）
-async function recognize(url) {
-  const hit = cache.get(url);
-  if (hit && Date.now() - hit.at < CACHE_TTL) {
-    return { ...hit.result, cached: true };
+// 识别（30 分钟缓存；force = 强制刷新，绕过缓存）
+async function recognize(url, { force = false } = {}) {
+  if (!force) {
+    const hit = cache.get(url);
+    if (hit && Date.now() - hit.at < CACHE_TTL) {
+      return { ...hit.result, cached: true };
+    }
   }
   const result = await enqueue(() => doRecognize(url));
   if (usable(result)) cache.set(url, { result, at: Date.now() });

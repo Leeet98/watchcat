@@ -34,6 +34,7 @@ window.STRINGS = {
   step2Url: '第 2 步 · 粘贴商品链接并识别',
   urlPlaceholder: '粘贴商品链接，如 https://shop.lululemon.com/en-ca/p/…',
   recognize: '识别',
+  forceRefresh: '强制刷新',
   recognizing: 'Mochi 抓取中…',
   needUrl: '请先粘贴商品链接',
   recognizeError: '识别失败，请检查链接是否正确',
