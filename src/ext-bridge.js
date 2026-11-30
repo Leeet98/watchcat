@@ -31,7 +31,7 @@ router.get('/wait', (req, res) => {
   if (job) {
     pending.set(job.jobId, job);
     console.log('[ext] 任务领取:', job.jobId);
-    return res.json({ jobId: job.jobId, url: job.url, allowImages: job.allowImages });
+    return res.json({ jobId: job.jobId, url: job.url, allowImages: job.allowImages, picker: job.picker });
   }
   let done = false;
   const timer = setTimeout(() => {
@@ -45,7 +45,7 @@ router.get('/wait', (req, res) => {
       clearTimeout(timer);
       clearInterval(check);
       pending.set(j.jobId, j);
-      res.json({ jobId: j.jobId, url: j.url, allowImages: j.allowImages });
+      res.json({ jobId: j.jobId, url: j.url, allowImages: j.allowImages, picker: j.picker });
     }
   }, 500);
   // 注意：必须用 res.on('close')（响应/连接真正关闭时触发）；
@@ -81,6 +81,16 @@ router.post('/result', (req, res) => {
   res.json({ ok: true });
 });
 
+// 临时探测：选购按钮 DOM 状态（对比 JSON-LD 是否一致）
+router.post('/verify-picker', async (req, res) => {
+  const url = (req.body && req.body.url) || '';
+  if (!url) return res.status(400).json({ error: 'no url' });
+  // 扩展端：额外回传选购按钮状态
+  const raw = await extFetch(url, { allowImages: false, picker: true });
+  if (!raw) return res.json({ error: 'ext 超时/不可用' });
+  res.json(raw);
+});
+
 // 扩展最近 60 秒内有心跳 = 可用
 function extAvailable() {
   return Date.now() - lastSeen < 60000;
@@ -90,7 +100,7 @@ function extAvailable() {
 function extFetch(url, opts = {}) {
   return new Promise((resolve) => {
     const jobId = `j${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    const job = { jobId, url, allowImages: Boolean(opts.allowImages), resolve };
+    const job = { jobId, url, allowImages: Boolean(opts.allowImages), picker: Boolean(opts.picker), resolve };
     job.timer = setTimeout(() => {
       pending.delete(jobId);
       const i = queue.indexOf(job);

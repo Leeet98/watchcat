@@ -46,6 +46,29 @@ function extractPage() {
   return { ld, og, h1: h1 ? h1.textContent.trim() : '', title: document.title };
 }
 
+// 选购按钮状态（诊断：对比数据层 availability 与实际可购性）
+function extractPicker() {
+  const btns = [...document.querySelectorAll('button')]
+    .map((b) => ({
+      t: (b.textContent || '').trim().slice(0, 10),
+      disabled: b.disabled,
+      ariaDisabled: b.getAttribute('aria-disabled'),
+      ariaLabel: (b.getAttribute('aria-label') || '').slice(0, 60),
+      testid: (b.getAttribute('data-testid') || '').slice(0, 60),
+      cls: String(b.className || '').slice(0, 60),
+    }))
+    .filter((x) => x.t || x.ariaLabel || x.testid)
+    .slice(0, 60);
+  const colors = [...document.querySelectorAll(
+    '[aria-label*="colour" i], [aria-label*="color" i], [data-testid*="color" i], [data-testid*="swatch" i], [data-testid*="colour" i]'
+  )].slice(0, 12).map((e) => ({
+    label: (e.getAttribute('aria-label') || e.getAttribute('data-testid') || '').slice(0, 60),
+    pressed: e.getAttribute('aria-pressed'),
+    cls: String(e.className || '').slice(0, 60),
+  }));
+  return { btns, colors };
+}
+
 async function runJob(job) {
   let data = { finalUrl: job.url, ld: [], og: {}, title: '', error: null };
   try {
@@ -91,6 +114,12 @@ async function runJob(job) {
     }
     log('页面数据已提取');
     data = { ...data, ...preExtracted };
+    if (job.picker) {
+      try {
+        const pr = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: extractPicker });
+        data.picker = pr[0] && pr[0].result;
+      } catch { /* 忽略 */ }
+    }
     data.finalUrl = (tab.url && tab.url.startsWith('http')) ? tab.url : job.url;
     // 缩略图：由服务端根据 og:image URL 直接下载（页面内 fetch 会被 CORS 拦，实测服务端直连可行）
     await chrome.tabs.remove(tab.id).catch(() => {});
