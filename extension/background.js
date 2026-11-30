@@ -19,7 +19,8 @@ function log(msg) {
   } catch { /* 忽略 */ }
 }
 
-// 专用最小化窗口（用户无感；标签页都开在这里）
+// 专用后台窗口：移到屏幕外（-32000）——渲染速度与正常窗口一致（最小化窗口会被 Chrome 降速），
+// 但对用户完全不可见、不抢焦点
 async function getScraperWindow() {
   if (scraperWindowId !== null) {
     try {
@@ -27,7 +28,13 @@ async function getScraperWindow() {
       return scraperWindowId;
     } catch { /* 窗口被关闭了 */ }
   }
-  const win = await chrome.windows.create({ state: 'minimized', focused: false });
+  const win = await chrome.windows.create({
+    left: -32000,
+    top: -32000,
+    width: 900,
+    height: 700,
+    focused: false,
+  });
   scraperWindowId = win.id;
   return win.id;
 }

@@ -107,7 +107,7 @@ function extFetch(url, opts = {}) {
       if (i >= 0) queue.splice(i, 1);
       console.log('[ext] 任务超时:', jobId);
       resolve(null);
-    }, 120000);
+    }, 180000);
     queue.push(job);
     console.log('[ext] 任务入队:', jobId, '| 队列长度:', queue.length);
   });
