@@ -110,6 +110,31 @@ async function runJob(job) {
   let data = { finalUrl: job.url, ld: [], og: {}, title: '', error: null };
   let winInfo = null;
   let tabId = null;
+  // 诊断任务：列出所有窗口与标签页
+  if (job.listWindows) {
+    try {
+      const wins = await chrome.windows.getAll({ populate: true, windowTypes: ['normal'] });
+      data.windows = wins.map((w) => ({
+        id: w.id,
+        minimized: w.minimized,
+        focused: w.focused,
+        tabs: (w.tabs || []).map((t) => ({
+          id: t.id,
+          url: String(t.url || t.pendingUrl || '').slice(0, 120),
+          title: String(t.title || '').slice(0, 60),
+          active: t.active,
+        })),
+      }));
+    } catch (e) {
+      data.error = String(e.message || e);
+    }
+    await fetch(`${SERVER}/api/ext/result`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jobId: job.jobId, data }),
+    }).catch(() => {});
+    return;
+  }
   try {
     log(`任务开始 ${job.jobId} → ${job.url.slice(0, 80)}`);
     winInfo = await getScraperWindow();

@@ -31,7 +31,7 @@ router.get('/wait', (req, res) => {
   if (job) {
     pending.set(job.jobId, job);
     console.log('[ext] 任务领取:', job.jobId);
-    return res.json({ jobId: job.jobId, url: job.url, allowImages: job.allowImages, picker: job.picker });
+    return res.json({ jobId: job.jobId, url: job.url, allowImages: job.allowImages, picker: job.picker, listWindows: job.listWindows });
   }
   let done = false;
   const timer = setTimeout(() => {
@@ -45,7 +45,7 @@ router.get('/wait', (req, res) => {
       clearTimeout(timer);
       clearInterval(check);
       pending.set(j.jobId, j);
-      res.json({ jobId: j.jobId, url: j.url, allowImages: j.allowImages, picker: j.picker });
+      res.json({ jobId: j.jobId, url: j.url, allowImages: j.allowImages, picker: j.picker, listWindows: j.listWindows });
     }
   }, 500);
   // 注意：必须用 res.on('close')（响应/连接真正关闭时触发）；
@@ -91,6 +91,12 @@ router.post('/verify-picker', async (req, res) => {
   res.json(raw);
 });
 
+// 临时诊断：列出浏览器所有窗口与标签页（定位空白窗口）
+router.post('/windows', async (req, res) => {
+  const raw = await extFetch('about:blank', { allowImages: false, listWindows: true });
+  res.json(raw || { error: 'ext 超时/不可用' });
+});
+
 // 扩展最近 60 秒内有心跳 = 可用
 function extAvailable() {
   return Date.now() - lastSeen < 60000;
@@ -100,7 +106,13 @@ function extAvailable() {
 function extFetch(url, opts = {}) {
   return new Promise((resolve) => {
     const jobId = `j${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    const job = { jobId, url, allowImages: Boolean(opts.allowImages), picker: Boolean(opts.picker), resolve };
+    const job = {
+      jobId, url,
+      allowImages: Boolean(opts.allowImages),
+      picker: Boolean(opts.picker),
+      listWindows: Boolean(opts.listWindows),
+      resolve,
+    };
     job.timer = setTimeout(() => {
       pending.delete(jobId);
       const i = queue.indexOf(job);
