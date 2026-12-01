@@ -117,10 +117,23 @@ async function runJob(job) {
     log('页面数据已提取');
     data = { ...data, ...preExtracted };
     if (job.picker) {
-      try {
-        const pr = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: extractPicker });
-        data.picker = pr[0] && pr[0].result;
-      } catch { /* 忽略 */ }
+      // 第二遍探测：选购按钮是 JS 渲染的，比 JSON-LD 出现晚 → 轮询等它出现（最多 20 秒）
+      await new Promise((resolve) => {
+        const started = Date.now();
+        const check = async () => {
+          try {
+            const pr = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: extractPicker });
+            const d = pr[0] && pr[0].result;
+            if (d && (d.btns || []).length > 0) {
+              data.picker = d;
+              return resolve();
+            }
+          } catch { /* 页面未就绪 */ }
+          if (Date.now() - started > 20000) return resolve();
+          setTimeout(check, 3000);
+        };
+        check();
+      });
     }
     data.finalUrl = (tab.url && tab.url.startsWith('http')) ? tab.url : job.url;
     // 缩略图：由服务端根据 og:image URL 直接下载（页面内 fetch 会被 CORS 拦，实测服务端直连可行）
