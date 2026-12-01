@@ -19,8 +19,7 @@ function log(msg) {
   } catch { /* 忽略 */ }
 }
 
-// 专用后台窗口：移到屏幕外（-32000）——渲染速度与正常窗口一致（最小化窗口会被 Chrome 降速），
-// 但对用户完全不可见、不抢焦点
+// 专用后台窗口：最小化（Chrome 禁止创建完全屏幕外的窗口；最小化对用户无感、不抢焦点）
 async function getScraperWindow() {
   if (scraperWindowId !== null) {
     try {
@@ -28,13 +27,7 @@ async function getScraperWindow() {
       return scraperWindowId;
     } catch { /* 窗口被关闭了 */ }
   }
-  const win = await chrome.windows.create({
-    left: -32000,
-    top: -32000,
-    width: 900,
-    height: 700,
-    focused: false,
-  });
+  const win = await chrome.windows.create({ state: 'minimized', focused: false });
   scraperWindowId = win.id;
   return win.id;
 }
@@ -55,23 +48,25 @@ function extractPage() {
 
 // 选购按钮状态（诊断：对比数据层 availability 与实际可购性）
 function extractPicker() {
-  const btns = [...document.querySelectorAll('button')]
+  const sel = 'button, [role="button"], [aria-label*="size" i], [data-testid*="size" i]';
+  const btns = [...document.querySelectorAll(sel)]
     .map((b) => ({
-      t: (b.textContent || '').trim().slice(0, 10),
-      disabled: b.disabled,
+      tag: b.tagName,
+      t: (b.textContent || '').trim().slice(0, 12),
+      disabled: Boolean(b.disabled),
       ariaDisabled: b.getAttribute('aria-disabled'),
-      ariaLabel: (b.getAttribute('aria-label') || '').slice(0, 60),
-      testid: (b.getAttribute('data-testid') || '').slice(0, 60),
-      cls: String(b.className || '').slice(0, 60),
+      ariaLabel: (b.getAttribute('aria-label') || '').slice(0, 70),
+      testid: (b.getAttribute('data-testid') || '').slice(0, 70),
+      cls: String(b.className || '').slice(0, 70),
     }))
     .filter((x) => x.t || x.ariaLabel || x.testid)
-    .slice(0, 60);
+    .slice(0, 80);
   const colors = [...document.querySelectorAll(
     '[aria-label*="colour" i], [aria-label*="color" i], [data-testid*="color" i], [data-testid*="swatch" i], [data-testid*="colour" i]'
   )].slice(0, 12).map((e) => ({
-    label: (e.getAttribute('aria-label') || e.getAttribute('data-testid') || '').slice(0, 60),
+    label: (e.getAttribute('aria-label') || e.getAttribute('data-testid') || '').slice(0, 70),
     pressed: e.getAttribute('aria-pressed'),
-    cls: String(e.className || '').slice(0, 60),
+    cls: String(e.className || '').slice(0, 70),
   }));
   return { btns, colors };
 }
