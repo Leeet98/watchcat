@@ -19,8 +19,16 @@ function log(msg) {
   } catch { /* 忽略 */ }
 }
 
-// 专用后台窗口：最小化（Chrome 禁止创建完全屏幕外的窗口；最小化对用户无感、不抢焦点）
+// 抓取窗口策略：
+// 1) 优先用用户当前未最小化的普通窗口（后台标签页全速渲染、不抢焦点；
+//    最小化窗口会被 Chrome 严重降速，实测页面加载 >3 分钟导致任务超时）
+// 2) 没有普通窗口时，建一个最小化窗口兜底
 async function getScraperWindow() {
+  try {
+    const wins = await chrome.windows.getAll({ windowTypes: ['normal'] });
+    const normal = wins.find((w) => !w.minimized);
+    if (normal && normal.id) return normal.id;
+  } catch { /* 忽略 */ }
   if (scraperWindowId !== null) {
     try {
       await chrome.windows.get(scraperWindowId);
