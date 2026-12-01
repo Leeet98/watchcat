@@ -22,23 +22,50 @@ function log(msg) {
 // 抓取窗口策略：
 // 1) 优先用用户当前未最小化的普通窗口（后台标签页全速渲染、不抢焦点；
 //    最小化窗口会被 Chrome 严重降速，实测页面加载 >3 分钟导致任务超时）
-// 2) 没有普通窗口时，建一个最小化窗口兜底
+// 2) 没有普通窗口时，复用/创建一个专用窗口（id 存 storage，重启后不重复建）
+// 返回值带 own: true 表示是专用窗口（任务结束后要整个关掉，避免窗口堆积）
 async function getScraperWindow() {
   try {
     const wins = await chrome.windows.getAll({ windowTypes: ['normal'] });
     const normal = wins.find((w) => !w.minimized);
-    if (normal && normal.id) return normal.id;
+    if (normal && normal.id) return { id: normal.id, own: false };
   } catch { /* 忽略 */ }
-  if (scraperWindowId !== null) {
-    try {
-      await chrome.windows.get(scraperWindowId);
-      return scraperWindowId;
-    } catch { /* 窗口被关闭了 */ }
-  }
+
+  // 复用之前建的专用窗口（id 持久化在 storage，扩展后台重启后仍有效）
+  try {
+    const stored = await chrome.storage.local.get('scraperWindowId');
+    const wid = stored.scraperWindowId;
+    if (wid !== undefined) {
+      try {
+        await chrome.windows.get(wid);
+        return { id: wid, own: true };
+      } catch { /* 窗口已被关掉 */ }
+    }
+  } catch { /* 忽略 */ }
+
   const win = await chrome.windows.create({ state: 'minimized', focused: false });
-  scraperWindowId = win.id;
-  return win.id;
+  try { await chrome.storage.local.set({ scraperWindowId: win.id }); } catch { /* 忽略 */ }
+  return { id: win.id, own: true };
 }
+
+// 启动清理：关掉历史遗留的空最小化窗口（只含空白/新标签页的窗口才动，绝不碰有内容的窗口）
+async function cleanupOrphanWindows() {
+  try {
+    const wins = await chrome.windows.getAll({ populate: true, windowTypes: ['normal'] });
+    for (const w of wins) {
+      if (!w.minimized || !w.id) continue;
+      const tabs = w.tabs || [];
+      const allBlank = tabs.length > 0 && tabs.every((t) => {
+        const u = String(t.url || t.pendingUrl || '');
+        return u === '' || u === 'about:blank' || u.startsWith('chrome://newtab');
+      });
+      if (allBlank) {
+        await chrome.windows.remove(w.id).catch(() => {});
+      }
+    }
+  } catch { /* 忽略 */ }
+}
+cleanupOrphanWindows();
 
 // 在页面上下文提取数据
 function extractPage() {
@@ -81,11 +108,14 @@ function extractPicker() {
 
 async function runJob(job) {
   let data = { finalUrl: job.url, ld: [], og: {}, title: '', error: null };
+  let winInfo = null;
+  let tabId = null;
   try {
     log(`任务开始 ${job.jobId} → ${job.url.slice(0, 80)}`);
-    const winId = await getScraperWindow();
-    log('窗口就绪: ' + winId);
-    const tab = await chrome.tabs.create({ url: job.url, windowId: winId, active: false });
+    winInfo = await getScraperWindow();
+    log('窗口就绪: ' + winInfo.id + (winInfo.own ? '（专用）' : '（用户窗口）'));
+    const tab = await chrome.tabs.create({ url: job.url, windowId: winInfo.id, active: false });
+    tabId = tab.id;
     log('标签页已创建: ' + tab.id);
     // 等待数据就绪：每 3 秒探测（chrome.tabs.get + executeScript 都是活跃事件，
     // 防 Chrome 回收后台；不等整页完全加载，JSON-LD 一出现就提取，平均更快）
@@ -145,11 +175,17 @@ async function runJob(job) {
     }
     data.finalUrl = (tab.url && tab.url.startsWith('http')) ? tab.url : job.url;
     // 缩略图：由服务端根据 og:image URL 直接下载（页面内 fetch 会被 CORS 拦，实测服务端直连可行）
-    await chrome.tabs.remove(tab.id).catch(() => {});
-    log('标签页已关闭');
   } catch (e) {
     log('任务出错: ' + String(e && e.message || e));
     data.error = String(e.message || e);
+  } finally {
+    // 清理：关掉标签页；如果是我们自己的专用窗口，整个窗口一并关掉（避免窗口堆积）
+    if (tabId !== null) await chrome.tabs.remove(tabId).catch(() => {});
+    if (winInfo && winInfo.own) {
+      await chrome.windows.remove(winInfo.id).catch(() => {});
+      try { await chrome.storage.local.remove('scraperWindowId'); } catch { /* 忽略 */ }
+    }
+    log('标签页已关闭');
   }
   try {
     await fetch(`${SERVER}/api/ext/result`, {
