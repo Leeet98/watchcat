@@ -48,14 +48,16 @@ async function getScraperWindow() {
   return { id: win.id, own: true };
 }
 
-// 启动清理：关掉历史遗留的空最小化窗口（只含空白/新标签页的窗口才动，绝不碰有内容的窗口）
+// 清理遗留空窗口：只关「所有标签页都是空白/新标签页」且「未聚焦」的窗口
+// （不依赖 minimized 标志——Chrome 有时不返回该字段；也绝不碰用户正在看的窗口）
 async function cleanupOrphanWindows() {
   try {
     const wins = await chrome.windows.getAll({ populate: true, windowTypes: ['normal'] });
     for (const w of wins) {
-      if (!w.minimized || !w.id) continue;
+      if (!w.id || w.focused) continue;
       const tabs = w.tabs || [];
-      const allBlank = tabs.length > 0 && tabs.every((t) => {
+      if (tabs.length === 0) continue;
+      const allBlank = tabs.every((t) => {
         const u = String(t.url || t.pendingUrl || '');
         return u === '' || u === 'about:blank' || u.startsWith('chrome://newtab');
       });
@@ -210,6 +212,8 @@ async function runJob(job) {
       await chrome.windows.remove(winInfo.id).catch(() => {});
       try { await chrome.storage.local.remove('scraperWindowId'); } catch { /* 忽略 */ }
     }
+    // 每个任务结束后顺带清理遗留空白窗口（双保险，防止任何情况下堆积）
+    cleanupOrphanWindows();
     log('标签页已关闭');
   }
   try {
