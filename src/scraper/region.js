@@ -8,6 +8,8 @@ const HOST_REGION = {
   'app.houseofcb.com': { code: 'GB', currency: 'GBP' },
   'houseofcb.com': { code: 'GB', currency: 'GBP' },
   'ck.com': { code: 'US', currency: 'USD' },
+  'arcteryx.com': { code: 'CA', currency: 'CAD' },
+  'www.arcteryx.com': { code: 'CA', currency: 'CAD' },
   'amazon.ca': { code: 'CA', currency: 'CAD' },
   'amazon.com': { code: 'US', currency: 'USD' },
   'amazon.co.uk': { code: 'GB', currency: 'GBP' },

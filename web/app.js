@@ -29,6 +29,7 @@
   // ---------- 状态 ----------
   let summary = null;
   let lastRecog = null; // 最近一次识别结果（切模式时重渲染）
+  let stockOnlyMarkdown = true; // 有货模式：只看特价（低于原价）的规格
 
   // ---------- 提醒方式（第 1 步前置选择，商品级） ----------
   function getMode() {
@@ -326,10 +327,21 @@
         preview.appendChild(el('div', 'recognize-note', `🐾 ${S.filteredOosNote}`));
       }
     } else {
-      // 有货模式：只蹲「特价 + 无货」的规格
+      // 有货模式：默认只蹲「特价 + 无货」；可取消勾选看全部无货尺码
       // 特价判定：价格低于同商品最高价（最高价 = 原价参考；数据无单独原价字段）
       const prices = (data.skus || []).map((s) => s.priceCents).filter((p) => p !== null && p !== undefined);
       const maxPrice = prices.length ? Math.max(...prices) : null;
+
+      // 「只看特价」开关
+      const filterRow = el('label', 'recog-row recog-select-all');
+      const filterCb = el('input'); filterCb.type = 'checkbox'; filterCb.checked = stockOnlyMarkdown;
+      filterCb.addEventListener('change', () => {
+        stockOnlyMarkdown = filterCb.checked;
+        if (lastRecog) renderRecognizeResult($('#recognize-result'), lastRecog.data, lastRecog.url);
+      });
+      filterRow.append(filterCb, el('span', 'sku-name', S.onlyMarkdown));
+      preview.appendChild(filterRow);
+
       let hidden = 0;
       rows = (data.skus || [])
         .map((s) => ({
@@ -342,13 +354,13 @@
         }))
         .filter((r) => {
           const markdown = maxPrice !== null && r.priceCents !== null && r.priceCents < maxPrice;
-          const keep = !r.inStock && markdown;
+          const keep = !r.inStock && (!stockOnlyMarkdown || markdown);
           if (!keep) hidden++;
           return keep;
         });
       if (rows.length === 0) {
         preview.appendChild(el('div', 'recognize-note', `🐾 ${S.noOosMarkdown}`));
-      } else if (hidden > 0) {
+      } else if (hidden > 0 && stockOnlyMarkdown) {
         preview.appendChild(el('div', 'recognize-note', `🐾 ${S.stockFilterNote.replace('N', hidden)}`));
       }
     }
