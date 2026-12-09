@@ -62,7 +62,12 @@ body {
 
 /* 主区 */
 .main { flex: 1; padding: 24px; }
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+  align-items: start; /* 卡片按自身内容高度适配，不被同行最高的卡片拉伸 */
+}
 
 .empty-state {
   text-align: center;
