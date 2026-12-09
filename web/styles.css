@@ -62,11 +62,10 @@ body {
 
 /* 主区 */
 .main { flex: 1; padding: 24px; }
+/* 瀑布流：卡片按内容高度自适应，后续卡片自动顶上来填补空档（Pinterest 式） */
 .cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: 16px;
-  align-items: start; /* 卡片按自身内容高度适配，不被同行最高的卡片拉伸 */
+  column-width: 340px;
+  column-gap: 16px;
 }
 
 .empty-state {
@@ -87,9 +86,13 @@ body {
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 14px;
-  display: flex;
+  display: flex; /* 配合多列瀑布流：卡片不被拆到两列、按内容高度 */
   flex-direction: column;
   gap: 10px;
+  width: 100%;
+  break-inside: avoid;
+  margin-bottom: 16px;
+  box-sizing: border-box;
 }
 .card-head { display: flex; gap: 12px; align-items: flex-start; }
 .card-thumb {
