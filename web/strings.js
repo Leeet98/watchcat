@@ -44,7 +44,7 @@ window.STRINGS = {
   regionUnknown: '区域未知',
   vpnWarning: '页面跳转到了其他域名，请检查代理区域',
   priceListHint: '勾选要监控的颜色（降价模式下尺码同价，按颜色看即可）',
-  stockListHint: '勾选要监控的规格（颜色 × 尺码）',
+  stockListHint: '勾选要监控的规格（颜色 × 尺码）；默认只显示特价+无货，可取消「只看特价」查看全部',
   selectAll: '全选 / 全不选',
   filteredOosNote: '已自动隐藏缺货的颜色（降价模式只看有货的）',
   allOutOfStock: '当前所有颜色都缺货，暂无可监控的降价项',
