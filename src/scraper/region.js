@@ -10,6 +10,7 @@ const HOST_REGION = {
   'ck.com': { code: 'US', currency: 'USD' },
   'arcteryx.com': { code: 'CA', currency: 'CAD' },
   'www.arcteryx.com': { code: 'CA', currency: 'CAD' },
+  'patagonia.ca': { code: 'CA', currency: 'CAD' },
   'amazon.ca': { code: 'CA', currency: 'CAD' },
   'amazon.com': { code: 'US', currency: 'USD' },
   'amazon.co.uk': { code: 'GB', currency: 'GBP' },

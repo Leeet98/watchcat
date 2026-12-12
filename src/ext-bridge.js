@@ -91,6 +91,15 @@ router.post('/verify-picker', async (req, res) => {
   res.json(raw);
 });
 
+// 临时诊断：返回页面原始 JSON-LD（适配新站点用）
+router.post('/debug-raw', async (req, res) => {
+  const url = (req.body && req.body.url) || '';
+  if (!url) return res.status(400).json({ error: 'no url' });
+  const raw = await extFetch(url, { allowImages: false });
+  if (!raw) return res.json({ error: 'ext 超时/不可用' });
+  res.json({ title: raw.title, finalUrl: raw.finalUrl, ld: raw.ld, og: raw.og });
+});
+
 // 临时诊断：列出浏览器所有窗口与标签页（定位空白窗口）
 router.post('/windows', async (req, res) => {
   const raw = await extFetch('about:blank', { allowImages: false, listWindows: true });

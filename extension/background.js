@@ -181,6 +181,25 @@ async function runJob(job) {
     }
     log('页面数据已提取');
     data = { ...data, ...preExtracted };
+    // Patagonia（Demandware）：额外抓取变体属性接口 HTML（含尺码×颜色库存矩阵）
+    try {
+      const host = new URL(data.finalUrl || job.url).hostname;
+      if (/(^|\.)patagonia\.ca$/.test(host)) {
+        const pr = await chrome.scripting.executeScript({
+          target: { tabId: tab.id },
+          func: async () => {
+            const el = document.querySelector('[data-attributes-url]');
+            if (!el) return null;
+            try {
+              const res = await fetch(el.getAttribute('data-attributes-url'), { credentials: 'include' });
+              return res.ok ? await res.text() : null;
+            } catch { return null; }
+          },
+        });
+        data.attributesHtml = (pr[0] && pr[0].result) || null;
+        log('Patagonia 属性接口: ' + (data.attributesHtml ? data.attributesHtml.length + ' 字符' : 'null'));
+      }
+    } catch { /* 忽略 */ }
     if (job.picker) {
       // 第二遍探测：选购按钮是 JS 渲染的，比 JSON-LD 出现晚 → 轮询等它出现（最多 20 秒）
       await new Promise((resolve) => {

@@ -108,6 +108,28 @@ async function fetchProduct({ page }) {
     });
     return { ld, og, title: document.title };
   });
+
+  // Patagonia：尺码×颜色库存矩阵来自变体属性接口（页面内 fetch 带会话）
+  try {
+    const host = new URL(page.url()).hostname;
+    if (/(^|\.)patagonia\.ca$/.test(host)) {
+      const attrs = await page.evaluate(async () => {
+        const el = document.querySelector('[data-attributes-url]');
+        if (!el) return null;
+        try {
+          const res = await fetch(el.getAttribute('data-attributes-url'), { credentials: 'include' });
+          return res.ok ? await res.text() : null;
+        } catch { return null; }
+      });
+      if (attrs) {
+        const patagonia = require('./patagonia'); // 延迟引入避免循环依赖
+        const pata = patagonia.parse(raw, attrs);
+        if (pata && pata.skus.length > 0) {
+          return { name: pata.name, imageUrl: pata.imageUrl, skus: pata.skus, currency: pata.currency, promos: [], warnings: [] };
+        }
+      }
+    }
+  } catch { /* 落回通用解析 */ }
   const parsed = parseJsonLd(raw.ld) || {};
   const ogParsed = parseOgMeta(raw.og);
   return {

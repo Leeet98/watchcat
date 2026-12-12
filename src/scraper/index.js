@@ -9,6 +9,7 @@ const { detectRegion } = require('./region');
 const { detectBlocked, blockedFromRaw } = require('./blocked');
 const extBridge = require('../ext-bridge');
 const generic = require('./adapters/generic');
+const patagonia = require('./adapters/patagonia');
 
 const ROOT = path.join(__dirname, '..', '..');
 const THUMB_DIR = path.join(ROOT, 'data', 'thumbnails');
@@ -131,8 +132,23 @@ async function openProductPage(url, allowImages) {
   return session;
 }
 
-// 扩展通道解析（复用 generic 的纯解析函数）
+// 扩展通道解析（站点专属适配器优先，再落到 generic）
 function parseExtRaw(url, raw) {
+  // Patagonia：尺码×颜色矩阵来自变体属性接口 HTML
+  if (raw.attributesHtml) {
+    const pata = patagonia.parse({ ld: raw.ld, og: raw.og, title: raw.title }, raw.attributesHtml);
+    if (pata && pata.skus.length > 0) {
+      const regionInfo = detectRegion(url, raw.finalUrl, pata.currency);
+      return {
+        ...pata,
+        warnings: [],
+        region: regionInfo.region,
+        redirected: regionInfo.redirected,
+        finalUrl: raw.finalUrl,
+        adapter: 'patagonia',
+      };
+    }
+  }
   const parsed = parseRaw(raw.ld, raw.og, raw.title, raw.h1);
   const regionInfo = detectRegion(url, raw.finalUrl, parsed.currency);
   return { ...parsed, region: regionInfo.region, redirected: regionInfo.redirected, finalUrl: raw.finalUrl };
