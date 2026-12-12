@@ -35,7 +35,7 @@ body {
   border-bottom: 1px solid var(--border);
 }
 .brand { display: flex; align-items: center; gap: 10px; }
-.brand-icon { font-size: 26px; }
+.brand-icon-img { width: 30px; height: 30px; }
 .brand-name { font-size: 20px; color: var(--text); }
 .brand-sub { font-size: 14px; color: var(--text-secondary); font-weight: normal; }
 .topbar-actions { display: flex; gap: 8px; }
@@ -76,7 +76,7 @@ body {
   align-items: center;
   gap: 10px;
 }
-.cat-art-emoji { font-size: 96px; line-height: 1; }
+.cat-art-img { width: 120px; height: auto; }
 .empty-title { font-size: 18px; }
 .empty-hint { color: var(--text-secondary); font-size: 14px; margin-bottom: 8px; }
 
@@ -105,6 +105,9 @@ body {
   overflow: hidden;
 }
 .card-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.card-thumb img.thumb-cat-img { width: 72%; height: 72%; object-fit: contain; }
+.recog-thumb img.thumb-cat-img { width: 76%; height: 76%; object-fit: contain; }
+.loading-cat { width: 20px; height: 20px; vertical-align: -4px; margin-right: 4px; }
 .card-title { font-size: 15px; line-height: 1.4; word-break: break-all; }
 .card-badges { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
 .badge {
@@ -307,7 +310,7 @@ input:focus, select:focus { border-color: var(--accent); }
   z-index: 50;
 }
 .cat-corner:hover { transform: scale(1.06); }
-.cat-corner-emoji { font-size: 44px; }
+.cat-corner-img { width: 52px; height: 52px; }
 .cat-corner-text { font-size: 12px; color: var(--text-secondary); }
 
 /* 猫动画：睡觉浮动 zzZ / 醒啦「喵!」气泡 */

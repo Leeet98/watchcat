@@ -58,15 +58,15 @@
     return sleeping ? 'sleeping' : 'normal';
   }
   const CAT_VISUAL = {
-    normal: { emoji: '🐈', text: S.catNormal },
-    sleeping: { emoji: '😴', text: S.catSleeping },
-    alerting: { emoji: '😸', text: S.catAlerting },
+    normal: { img: 'cat-normal.svg', text: S.catNormal },
+    sleeping: { img: 'cat-sleeping.svg', text: S.catSleeping },
+    alerting: { img: 'cat-alerting.svg', text: S.catAlerting },
   };
   function updateCat(state) {
     const corner = $('#cat-corner');
     corner.querySelectorAll('.cat-zzz, .cat-bubble').forEach((n) => n.remove());
     const v = CAT_VISUAL[state] || CAT_VISUAL.normal;
-    $('#cat-corner-emoji').textContent = v.emoji;
+    $('#cat-corner-img').src = v.img;
     $('#cat-corner-text').textContent = v.text;
     if (state === 'sleeping') {
       corner.appendChild(el('span', 'cat-zzz', 'z z Z'));
@@ -109,7 +109,10 @@
       img.src = `/thumbnails/${p.thumbnail_path}`;
       thumb.appendChild(img);
     } else {
-      thumb.textContent = '🐈';
+      const img = el('img', 'thumb-cat-img');
+      img.src = 'cat-normal.svg';
+      img.alt = 'Mochi';
+      thumb.appendChild(img);
     }
     const titleWrap = el('div');
     titleWrap.appendChild(el('div', 'card-title', p.name || '未命名商品'));
@@ -240,7 +243,11 @@
       box.appendChild(el('div', 'recognize-error', S.needUrl));
       return;
     }
-    box.appendChild(el('div', 'recognize-loading', '🐈 ' + S.recognizing));
+    const loading = el('div', 'recognize-loading');
+    const loadingCat = el('img', 'loading-cat');
+    loadingCat.src = 'cat-normal.svg';
+    loading.append(loadingCat, document.createTextNode(S.recognizing));
+    box.appendChild(loading);
     try {
       const res = await fetch('/api/recognize', {
         method: 'POST',
@@ -279,7 +286,10 @@
       img.src = `/thumbnails/${data.thumbnail}`;
       thumb.appendChild(img);
     } else {
-      thumb.textContent = '🐈';
+      const img = el('img', 'thumb-cat-img');
+      img.src = 'cat-normal.svg';
+      img.alt = 'Mochi';
+      thumb.appendChild(img);
     }
     head.appendChild(thumb);
     const info = el('div');

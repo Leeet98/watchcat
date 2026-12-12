@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Mochi · 睡觉（闭眼） -->
+  <polygon points="11,30 15,5 34,19" fill="#E8763E"/>
+  <polygon points="53,30 49,5 30,19" fill="#E8763E"/>
+  <polygon points="16,25 18,11 28,18" fill="#F4A9B8"/>
+  <polygon points="48,25 46,11 36,18" fill="#F4A9B8"/>
+  <ellipse cx="32" cy="34" rx="18" ry="16.5" fill="#E8763E"/>
+  <rect x="25.5" y="19" width="2.2" height="6" rx="1.1" fill="#C4562A"/>
+  <rect x="30.9" y="17.6" width="2.2" height="6.4" rx="1.1" fill="#C4562A"/>
+  <rect x="36.3" y="19" width="2.2" height="6" rx="1.1" fill="#C4562A"/>
+  <rect x="13.8" y="31" width="5" height="1.8" rx="0.9" fill="#C4562A"/>
+  <rect x="13.8" y="35.4" width="4.2" height="1.8" rx="0.9" fill="#C4562A"/>
+  <rect x="45.2" y="31" width="5" height="1.8" rx="0.9" fill="#C4562A"/>
+  <rect x="46" y="35.4" width="4.2" height="1.8" rx="0.9" fill="#C4562A"/>
+  <ellipse cx="32" cy="42.5" rx="10.5" ry="7.2" fill="#FFF7F0"/>
+  <ellipse cx="32" cy="51" rx="7" ry="4.6" fill="#FFF7F0"/>
+  <rect x="29.6" y="21.5" width="4.8" height="13" rx="2.4" fill="#FFF7F0"/>
+  <!-- 闭眼：向下弯的弧线 -->
+  <path d="M19.8 33.2 Q24.3 37.4 28.8 33.2" stroke="#3A2E25" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M35.2 33.2 Q39.7 37.4 44.2 33.2" stroke="#3A2E25" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <polygon points="30.3,38.3 33.7,38.3 32,40.3" fill="#F06292"/>
+  <path d="M32 40.3 Q 32 42.3 30 42.3 M32 40.3 Q 32 42.3 34 42.3" stroke="#C4562A" stroke-width="1" fill="none" stroke-linecap="round"/>
+</svg>
