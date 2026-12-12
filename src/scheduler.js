@@ -88,8 +88,12 @@ async function checkProduct(p) {
   // 触发通知（每个合并事件一条：系统通知 + meow + Bark + 写历史）
   for (const ev of events) {
     db.prepare(
-      'INSERT INTO notifications(product_id, type, old_value, new_value, body, fired_at) VALUES(?,?,?,?,?,?)'
-    ).run(p.id, ev.type, ev.oldValue, ev.newValue, ev.body || null, Date.now());
+      'INSERT INTO notifications(product_id, type, old_value, new_value, body, details, fired_at) VALUES(?,?,?,?,?,?,?)'
+    ).run(
+      p.id, ev.type, ev.oldValue, ev.newValue, ev.body || null,
+      Array.isArray(ev.items) ? JSON.stringify(ev.items) : null,
+      Date.now()
+    );
     notifier.fire({ title: `WatchCat · ${ev.title}`, body: ev.body }).catch(() => {});
   }
 }

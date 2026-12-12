@@ -101,7 +101,13 @@ function mergeEvents(events, productName, currency) {
     const more = list.length > MAX_LISTED ? `（+还有 ${list.length - MAX_LISTED} 个规格）` : '';
     const title = type === NOTIFICATION_TYPES.RESTOCK ? '有货啦！' : '降价啦！';
     const body = `${productName}：${shown.join('、')}${more}`;
-    out.push({ type, title, body, oldValue: list[0].oldValue, newValue: list[0].newValue });
+    out.push({
+      type, title, body,
+      oldValue: list[0].oldValue,
+      newValue: list[0].newValue,
+      // 完整触发明细（颜色/尺码 + 价格变化），用于通知历史展示
+      items: list.map((x) => ({ skuName: x.skuName, oldValue: x.oldValue, newValue: x.newValue })),
+    });
   }
   return out;
 }

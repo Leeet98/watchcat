@@ -550,12 +550,26 @@
       isPrice ? S.notifPriceDropLabel : S.notifRestockLabel));
     const body = el('div', 'notif-body');
     body.appendChild(el('div', 'notif-product', n.product_name || '商品'));
-    // 优先显示保存的正文；老数据显示价格变化
-    let detail = n.body || '';
-    if (!detail && isPrice && n.old_value !== null && n.new_value !== null) {
-      detail = `${formatPrice(Number(n.old_value), n.currency)} → ${formatPrice(Number(n.new_value), n.currency)}`;
+
+    if (Array.isArray(n.details) && n.details.length > 0) {
+      // 完整明细：逐个 SKU 展示颜色/尺码（降价附 旧价→新价）
+      const list = el('div', 'notif-sku-list');
+      for (const it of n.details) {
+        let line = `· ${it.skuName || '默认规格'}`;
+        if (isPrice && it.oldValue !== null && it.oldValue !== undefined && it.newValue !== null && it.newValue !== undefined) {
+          line += `　${formatPrice(it.oldValue, n.currency)} → ${formatPrice(it.newValue, n.currency)}`;
+        }
+        list.appendChild(el('div', 'notif-detail', line));
+      }
+      body.appendChild(list);
+    } else {
+      // 老数据：显示保存的正文或价格变化
+      let detail = n.body || '';
+      if (!detail && isPrice && n.old_value !== null && n.new_value !== null) {
+        detail = `${formatPrice(Number(n.old_value), n.currency)} → ${formatPrice(Number(n.new_value), n.currency)}`;
+      }
+      if (detail) body.appendChild(el('div', 'notif-detail', detail));
     }
-    if (detail) body.appendChild(el('div', 'notif-detail', detail));
     row.appendChild(body);
     const t = new Date(n.fired_at);
     row.appendChild(el('span', 'notif-time',

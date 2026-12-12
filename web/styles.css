@@ -54,7 +54,26 @@ body {
 .btn:hover { border-color: var(--accent); color: var(--accent); }
 .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn-primary:hover { background: #4FA3E8; color: #fff; }
-.btn-icon { padding: 7px 10px; }
+.btn-icon { padding: 7px 10px; position: relative; }
+/* 即时悬浮提示气泡 */
+.btn-icon[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--text);
+  color: #fff;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .12s ease;
+  z-index: 200;
+}
+.btn-icon[data-tip]:hover::after { opacity: 1; }
 .btn-ghost { background: transparent; border-style: dashed; }
 /* 通知记录按钮：醒目样式（暖色高亮） */
 .btn-notif { background: #FFF8E1; border-color: #FFE0B2; color: #F57C00; }
