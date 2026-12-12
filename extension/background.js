@@ -190,21 +190,30 @@ async function runJob(job) {
     log('页面数据已提取');
     data = { ...data, ...preExtracted };
     // Patagonia（Demandware）：额外抓取变体属性接口 HTML（含尺码×颜色库存矩阵）
+    // 轮询重试：购买区组件（data-attributes-url）渲染晚于 JSON-LD，需要等它出现
     try {
       const host = new URL(data.finalUrl || job.url).hostname;
       if (/(^|\.)patagonia\.ca$/.test(host)) {
-        const pr = await chrome.scripting.executeScript({
-          target: { tabId: tab.id },
-          func: async () => {
-            const el = document.querySelector('[data-attributes-url]');
-            if (!el) return null;
-            try {
-              const res = await fetch(el.getAttribute('data-attributes-url'), { credentials: 'include' });
-              return res.ok ? await res.text() : null;
-            } catch { return null; }
-          },
-        });
-        data.attributesHtml = (pr[0] && pr[0].result) || null;
+        const started = Date.now();
+        while (Date.now() - started < 20000) {
+          const pr = await chrome.scripting.executeScript({
+            target: { tabId: tab.id },
+            func: async () => {
+              const el = document.querySelector('[data-attributes-url]');
+              if (!el) return null;
+              try {
+                const res = await fetch(el.getAttribute('data-attributes-url'), { credentials: 'include' });
+                return res.ok ? await res.text() : null;
+              } catch { return null; }
+            },
+          });
+          const html = (pr[0] && pr[0].result) || null;
+          if (html && html.length > 1000) {
+            data.attributesHtml = html;
+            break;
+          }
+          await new Promise((r) => setTimeout(r, 2500));
+        }
         log('Patagonia 属性接口: ' + (data.attributesHtml ? data.attributesHtml.length + ' 字符' : 'null'));
       }
     } catch { /* 忽略 */ }
