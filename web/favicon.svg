@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- WatchCat favicon：红虎斑加白德文猫（Mochi） -->
+  <!-- 背景：淡蓝圆角方块（app 配色） -->
+  <rect x="0" y="0" width="64" height="64" rx="14" fill="#E3F2FD"/>
+
+  <!-- 德文大耳朵（外耳） -->
+  <polygon points="11,30 15,5 34,19" fill="#E8763E"/>
+  <polygon points="53,30 49,5 30,19" fill="#E8763E"/>
+  <!-- 内耳（粉） -->
+  <polygon points="16,25 18,11 28,18" fill="#F4A9B8"/>
+  <polygon points="48,25 46,11 36,18" fill="#F4A9B8"/>
+
+  <!-- 头部（红橘底） -->
+  <ellipse cx="32" cy="34" rx="18" ry="16.5" fill="#E8763E"/>
+
+  <!-- 虎斑额头纹（M 纹，深橘） -->
+  <rect x="25.5" y="19" width="2.2" height="6" rx="1.1" fill="#C4562A"/>
+  <rect x="30.9" y="17.6" width="2.2" height="6.4" rx="1.1" fill="#C4562A"/>
+  <rect x="36.3" y="19" width="2.2" height="6" rx="1.1" fill="#C4562A"/>
+  <!-- 脸颊虎斑 -->
+  <rect x="13.8" y="31" width="5" height="1.8" rx="0.9" fill="#C4562A"/>
+  <rect x="13.8" y="35.4" width="4.2" height="1.8" rx="0.9" fill="#C4562A"/>
+  <rect x="45.2" y="31" width="5" height="1.8" rx="0.9" fill="#C4562A"/>
+  <rect x="46" y="35.4" width="4.2" height="1.8" rx="0.9" fill="#C4562A"/>
+
+  <!-- 白色口鼻区 + 白围嘴 -->
+  <ellipse cx="32" cy="42.5" rx="10.5" ry="7.2" fill="#FFF7F0"/>
+  <ellipse cx="32" cy="51" rx="7" ry="4.6" fill="#FFF7F0"/>
+  <!-- 白色鼻梁（blaze，连接额头与口鼻） -->
+  <rect x="29.6" y="21.5" width="4.8" height="13" rx="2.4" fill="#FFF7F0"/>
+
+  <!-- 大眼睛（琥珀色，德文特征） -->
+  <circle cx="24.3" cy="33.5" r="4.6" fill="#FFD54F"/>
+  <circle cx="39.7" cy="33.5" r="4.6" fill="#FFD54F"/>
+  <ellipse cx="24.3" cy="33.8" rx="1.7" ry="2.8" fill="#3A2E25"/>
+  <ellipse cx="39.7" cy="33.8" rx="1.7" ry="2.8" fill="#3A2E25"/>
+  <circle cx="23.2" cy="32.2" r="1.3" fill="#FFFFFF"/>
+  <circle cx="38.6" cy="32.2" r="1.3" fill="#FFFFFF"/>
+
+  <!-- 粉鼻子 + 小嘴 -->
+  <polygon points="30.3,38.3 33.7,38.3 32,40.3" fill="#F06292"/>
+  <path d="M32 40.3 Q 32 42.3 30 42.3 M32 40.3 Q 32 42.3 34 42.3" stroke="#C4562A" stroke-width="1" fill="none" stroke-linecap="round"/>
+</svg>
