@@ -524,6 +524,48 @@
   // ---------- 帮助 ----------
   $('#btn-help').addEventListener('click', () => window.open('/guide', '_blank'));
 
+  // ---------- 通知记录（最近 50 条） ----------
+  const notifModal = $('#notif-modal');
+  async function openNotifHistory() {
+    notifModal.classList.remove('hidden');
+    const list = $('#notif-list');
+    list.textContent = '';
+    try {
+      const res = await fetch('/api/notifications?limit=50');
+      const data = await res.json();
+      const items = data.notifications || [];
+      if (items.length === 0) {
+        list.appendChild(el('div', 'notif-empty', S.notifHistoryEmpty));
+        return;
+      }
+      for (const n of items) list.appendChild(buildNotifItem(n));
+    } catch {
+      list.appendChild(el('div', 'notif-empty', '加载失败，请检查服务'));
+    }
+  }
+  function buildNotifItem(n) {
+    const row = el('div', 'notif-item');
+    const isPrice = n.type === 'price_drop';
+    row.appendChild(el('span', `notif-badge ${isPrice ? 'price' : 'restock'}`,
+      isPrice ? S.notifPriceDropLabel : S.notifRestockLabel));
+    const body = el('div', 'notif-body');
+    body.appendChild(el('div', 'notif-product', n.product_name || '商品'));
+    // 优先显示保存的正文；老数据显示价格变化
+    let detail = n.body || '';
+    if (!detail && isPrice && n.old_value !== null && n.new_value !== null) {
+      detail = `${formatPrice(Number(n.old_value), n.currency)} → ${formatPrice(Number(n.new_value), n.currency)}`;
+    }
+    if (detail) body.appendChild(el('div', 'notif-detail', detail));
+    row.appendChild(body);
+    const t = new Date(n.fired_at);
+    row.appendChild(el('span', 'notif-time',
+      t.toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })));
+    return row;
+  }
+  $('#btn-notifs').addEventListener('click', openNotifHistory);
+  $('#notif-close').addEventListener('click', () => notifModal.classList.add('hidden'));
+  notifModal.addEventListener('click', (e) => { if (e.target === notifModal) notifModal.classList.add('hidden'); });
+
   // ---------- 立即检查 ----------
   $('#btn-check-now').addEventListener('click', async () => {
     try {

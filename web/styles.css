@@ -295,6 +295,32 @@ input:focus, select:focus { border-color: var(--accent); }
 .set-row select { width: 130px; }
 .set-meta { font-size: 12px; color: var(--text-secondary); word-break: break-all; }
 
+/* 通知记录 */
+.notif-list { display: flex; flex-direction: column; gap: 2px; }
+.notif-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 2px;
+  border-bottom: 1px dashed var(--border);
+  font-size: 13px;
+}
+.notif-item:last-child { border-bottom: none; }
+.notif-badge {
+  flex-shrink: 0;
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+.notif-badge.price { background: #FFF3E0; color: #F57C00; border: 1px solid #FFE0B2; }
+.notif-badge.restock { background: #E8F5E9; color: #43A047; border: 1px solid #C8E6C9; }
+.notif-body { flex: 1; min-width: 0; }
+.notif-body .notif-product { font-weight: 600; word-break: break-word; }
+.notif-body .notif-detail { color: var(--text-secondary); font-size: 12px; margin-top: 2px; word-break: break-word; }
+.notif-time { flex-shrink: 0; font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+.notif-empty { text-align: center; color: var(--text-secondary); padding: 30px 0; font-size: 14px; }
+
 /* 猫咪角落 */
 .cat-corner {
   position: fixed;

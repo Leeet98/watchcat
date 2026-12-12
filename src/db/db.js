@@ -74,6 +74,7 @@ CREATE TABLE IF NOT EXISTS notifications (
   type TEXT NOT NULL,
   old_value TEXT,
   new_value TEXT,
+  body TEXT,
   fired_at INTEGER
 );
 

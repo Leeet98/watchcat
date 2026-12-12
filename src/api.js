@@ -174,6 +174,20 @@ router.put('/skus/:id', (req, res) => {
   res.json({ ok: true });
 });
 
+// ---------- 通知记录（最近 N 条，默认 50） ----------
+router.get('/notifications', (req, res) => {
+  const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 200);
+  const rows = db.prepare(`
+    SELECT n.id, n.type, n.old_value, n.new_value, n.body, n.fired_at,
+           p.name AS product_name, p.currency, p.thumbnail_path
+    FROM notifications n
+    JOIN products p ON p.id = n.product_id
+    ORDER BY n.id DESC
+    LIMIT ?
+  `).all(limit);
+  res.json({ notifications: rows });
+});
+
 // ---------- 监控控制（M5） ----------
 router.post('/check-now', (req, res) => {
   if (scheduler.isRunning()) {

@@ -16,6 +16,7 @@
     <div class="topbar-actions">
       <button id="btn-add" class="btn btn-primary">＋ 添加监控</button>
       <button id="btn-check-now" class="btn">立即检查</button>
+      <button id="btn-notifs" class="btn btn-icon" title="通知记录">🔔</button>
       <button id="btn-settings" class="btn btn-icon" title="设置">⚙️</button>
       <button id="btn-help" class="btn btn-icon" title="帮助">❓</button>
     </div>
@@ -132,6 +133,20 @@
           <button id="btn-stop-service" class="btn btn-danger" data-s="sStopService"></button>
           <button class="btn" data-act="settings-close" data-s="sClose"></button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 通知记录弹窗 -->
+  <div id="notif-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 data-s="notifHistory"></h2>
+        <button id="notif-close" class="modal-close" aria-label="关闭">×</button>
+      </div>
+      <div class="tab-panel">
+        <div class="recognize-note" data-s="notifHistoryHint"></div>
+        <div id="notif-list" class="notif-list"></div>
       </div>
     </div>
   </div>

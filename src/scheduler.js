@@ -85,11 +85,11 @@ async function checkProduct(p) {
     'UPDATE products SET last_check_status = ?, last_checked_at = ?, last_error = NULL, backoff_until = NULL, updated_at = ? WHERE id = ?'
   ).run(events.length ? CHECK_STATUS.CHANGED : CHECK_STATUS.OK, Date.now(), Date.now(), p.id);
 
-  // 触发通知（每个合并事件一条：系统通知 + meow + Bark）
+  // 触发通知（每个合并事件一条：系统通知 + meow + Bark + 写历史）
   for (const ev of events) {
     db.prepare(
-      'INSERT INTO notifications(product_id, type, old_value, new_value, fired_at) VALUES(?,?,?,?,?)'
-    ).run(p.id, ev.type, ev.oldValue, ev.newValue, Date.now());
+      'INSERT INTO notifications(product_id, type, old_value, new_value, body, fired_at) VALUES(?,?,?,?,?,?)'
+    ).run(p.id, ev.type, ev.oldValue, ev.newValue, ev.body || null, Date.now());
     notifier.fire({ title: `WatchCat · ${ev.title}`, body: ev.body }).catch(() => {});
   }
 }

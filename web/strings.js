@@ -8,6 +8,11 @@ window.STRINGS = {
   checkNow: '立即检查',
   settings: '设置',
   help: '帮助',
+  notifHistory: '通知记录',
+  notifHistoryEmpty: '还没有通知记录～ Mochi 还蹲着呢 🐾',
+  notifHistoryHint: '最近 50 条',
+  notifPriceDropLabel: '降价啦！',
+  notifRestockLabel: '有货啦！',
   // 空状态
   emptyTitle: '还没有监控任何商品',
   emptyHint: '点「添加监控」，把商品交给 Mochi 盯着吧',
