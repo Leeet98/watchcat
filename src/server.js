@@ -23,7 +23,8 @@ app.get('/guide', (req, res) => {
   try {
     const md = fs.readFileSync(path.join(ROOT, 'docs', '用户指南.md'), 'utf8');
     res.send(`<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8">
-<title>WatchCat 用户指南</title><style>
+<title>WatchCat 用户指南</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><style>
 body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#F5F7FA;color:#4A5568;max-width:760px;margin:0 auto;padding:24px;}
 h1{font-size:26px} h2{font-size:20px;margin-top:28px;border-bottom:2px solid #BBDEFB;padding-bottom:6px} h3{font-size:16px;margin-top:20px}
 p,li{line-height:1.7} table{border-collapse:collapse;width:100%;margin:10px 0} th,td{border:1px solid #BBDEFB;padding:8px 10px;text-align:left;font-size:14px} th{background:#E3F2FD}
