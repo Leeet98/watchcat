@@ -157,10 +157,18 @@ async function runJob(job) {
           if (t.status === 'complete' && completeAt === null) completeAt = Date.now();
         } catch { return resolve(); }
         // 轮询探测 JSON-LD（complete 前后都探：部分页面数据注入比 complete 晚）
+        // 支持嵌套数组（部分站点 JSON-LD 是 [{...}] 形式）
         try {
           const r = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: extractPage });
           const d = r[0] && r[0].result;
-          if (d && d.ld && d.ld.some((x) => x && ['Product', 'ProductGroup', 'ProductModel'].includes(x['@type']))) {
+          const hasProduct = (ld) => {
+            for (const x of ld || []) {
+              if (Array.isArray(x)) { if (hasProduct(x)) return true; continue; }
+              if (x && ['Product', 'ProductGroup', 'ProductModel'].includes(x['@type'])) return true;
+            }
+            return false;
+          };
+          if (d && hasProduct(d.ld)) {
             ready = true;
             preExtracted = d;
           }
