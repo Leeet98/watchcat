@@ -193,7 +193,7 @@ async function runJob(job) {
     // 轮询重试：购买区组件（data-attributes-url）渲染晚于 JSON-LD，需要等它出现
     try {
       const host = new URL(data.finalUrl || job.url).hostname;
-      if (/(^|\.)patagonia\.ca$/.test(host)) {
+      if (/(^|\.)patagonia\.(ca|com)$/.test(host)) {
         const started = Date.now();
         while (Date.now() - started < 20000) {
           const pr = await chrome.scripting.executeScript({

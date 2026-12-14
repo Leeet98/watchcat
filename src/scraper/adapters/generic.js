@@ -22,9 +22,16 @@ function toCents(price) {
 }
 
 // 从 JSON-LD 数组解析商品（返回 null 表示没有可用数据）
+// 兼容嵌套数组（部分站点 JSON-LD 是 [{...}] 形式）
 function parseJsonLd(ldArray) {
   if (!Array.isArray(ldArray)) return null;
-  for (const node of ldArray) {
+  const flat = [];
+  const walk = (x) => {
+    if (Array.isArray(x)) x.forEach(walk);
+    else if (x && typeof x === 'object') flat.push(x);
+  };
+  walk(ldArray);
+  for (const node of flat) {
     const product = findProduct(node);
     if (!product) continue;
     const name = typeof product.name === 'string' ? product.name : null;
@@ -112,7 +119,7 @@ async function fetchProduct({ page }) {
   // Patagonia：尺码×颜色库存矩阵来自变体属性接口（页面内 fetch 带会话）
   try {
     const host = new URL(page.url()).hostname;
-    if (/(^|\.)patagonia\.ca$/.test(host)) {
+    if (/(^|\.)patagonia\.(ca|com)$/.test(host)) {
       const attrs = await page.evaluate(async () => {
         const el = document.querySelector('[data-attributes-url]');
         if (!el) return null;
