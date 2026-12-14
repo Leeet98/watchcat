@@ -76,11 +76,11 @@
   }
 
   // ---------- 渲染 ----------
-  // 品牌主色（贴合各品牌调性）：lululemon 品牌红 / Arc'teryx 黑 / Patagonia 藏青 / 其余用主题蓝
+  // 品牌主色（贴合各品牌调性）：lululemon 品牌红 / Arc'teryx 黑 / Patagonia 高饱和蓝（favicon 底色）/ 其余用主题蓝
   const BRAND_COLORS = {
     lululemon: '#D31334',
     "Arc'teryx": '#1A1A1A',
-    Patagonia: '#1F4E79',
+    Patagonia: '#0E4C92',
     'House of CB': '#7B2D3B',
     'Calvin Klein': '#111111',
     Amazon: '#FF9900',
@@ -96,27 +96,7 @@
 
     const cards = $('#cards');
     cards.textContent = '';
-
-    // 按品牌分组（保持商品原始顺序）
-    const groups = new Map();
-    for (const p of products) {
-      const b = p.brand || '其他';
-      if (!groups.has(b)) groups.set(b, []);
-      groups.get(b).push(p);
-    }
-    for (const [brand, list] of groups) {
-      const section = el('section', 'brand-group');
-      section.style.setProperty('--brand-color', brandColor(brand));
-      const title = el('h2', 'brand-title');
-      title.appendChild(el('span', 'brand-dot'));
-      title.appendChild(document.createTextNode(brand));
-      title.appendChild(el('span', 'brand-count', `${list.length} 个监控`));
-      section.appendChild(title);
-      const grid = el('div', 'cards');
-      for (const p of list) grid.appendChild(buildCard(p));
-      section.appendChild(grid);
-      cards.appendChild(section);
-    }
+    for (const p of products) cards.appendChild(buildCard(p));
 
     let next;
     if (summary && summary.checking) {
@@ -134,6 +114,15 @@
 
   function buildCard(p) {
     const card = el('div', 'card');
+    if (p.brand) card.style.setProperty('--brand-color', brandColor(p.brand));
+
+    // 顶层一行：品牌标识
+    if (p.brand) {
+      const brandRow = el('div', 'card-brand-row');
+      brandRow.appendChild(el('span', 'brand-dot'));
+      brandRow.appendChild(el('span', 'card-brand-name', p.brand));
+      card.appendChild(brandRow);
+    }
 
     const head = el('div', 'card-head');
     const thumb = el('div', 'card-thumb');
@@ -150,7 +139,6 @@
     const titleWrap = el('div');
     titleWrap.appendChild(el('div', 'card-title', p.name || '未命名商品'));
     const badges = el('div', 'card-badges');
-    if (p.brand) badges.appendChild(el('span', 'badge badge-brand', p.brand));
     if (p.region_code || p.currency) {
       badges.appendChild(el('span', 'badge badge-region', regionLabel(p.region_code, p.currency)));
     }
