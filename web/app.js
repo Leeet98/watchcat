@@ -76,6 +76,19 @@
   }
 
   // ---------- 渲染 ----------
+  // 品牌主色（贴合各品牌调性）：lululemon 品牌红 / Arc'teryx 黑 / Patagonia 藏青 / 其余用主题蓝
+  const BRAND_COLORS = {
+    lululemon: '#D31334',
+    "Arc'teryx": '#1A1A1A',
+    Patagonia: '#1F4E79',
+    'House of CB': '#7B2D3B',
+    'Calvin Klein': '#111111',
+    Amazon: '#FF9900',
+  };
+  function brandColor(brand) {
+    return BRAND_COLORS[brand] || 'var(--accent)';
+  }
+
   function render() {
     const products = (summary && summary.products) || [];
     $('#empty-state').classList.toggle('hidden', products.length > 0);
@@ -83,7 +96,27 @@
 
     const cards = $('#cards');
     cards.textContent = '';
-    for (const p of products) cards.appendChild(buildCard(p));
+
+    // 按品牌分组（保持商品原始顺序）
+    const groups = new Map();
+    for (const p of products) {
+      const b = p.brand || '其他';
+      if (!groups.has(b)) groups.set(b, []);
+      groups.get(b).push(p);
+    }
+    for (const [brand, list] of groups) {
+      const section = el('section', 'brand-group');
+      section.style.setProperty('--brand-color', brandColor(brand));
+      const title = el('h2', 'brand-title');
+      title.appendChild(el('span', 'brand-dot'));
+      title.appendChild(document.createTextNode(brand));
+      title.appendChild(el('span', 'brand-count', `${list.length} 个监控`));
+      section.appendChild(title);
+      const grid = el('div', 'cards');
+      for (const p of list) grid.appendChild(buildCard(p));
+      section.appendChild(grid);
+      cards.appendChild(section);
+    }
 
     let next;
     if (summary && summary.checking) {

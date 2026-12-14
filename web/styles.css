@@ -90,6 +90,30 @@ body {
   column-gap: 16px;
 }
 
+/* 品牌分组：独立标题 + 品牌色卡片顶边 */
+.brand-group { margin-bottom: 28px; }
+.brand-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  color: var(--text);
+  margin: 0 0 12px 2px;
+}
+.brand-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--brand-color, var(--accent));
+  flex-shrink: 0;
+}
+.brand-count {
+  font-size: 12px;
+  font-weight: normal;
+  color: var(--text-secondary);
+}
+.brand-group .card { border-top: 3px solid var(--brand-color, var(--accent)); }
+
 .empty-state {
   text-align: center;
   padding: 60px 20px;
