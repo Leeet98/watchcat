@@ -5,6 +5,15 @@
 const SERVER = 'http://127.0.0.1:3000';
 const WAIT_PATH = '/api/ext/wait';
 
+// 启动标记（排查重复实例：服务端日志会出现多行启动记录）
+try {
+  fetch(`${SERVER}/api/ext/log`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ msg: `助手启动 v0.2.0 · ${new Date().toLocaleTimeString('zh-CN')}` }),
+  }).catch(() => {});
+} catch { /* 忽略 */ }
+
 let scraperWindowId = null;
 let running = false;
 
