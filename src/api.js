@@ -9,6 +9,7 @@ const scraper = require('./scraper');
 const scheduler = require('./scheduler');
 const autostart = require('./autostart');
 const notifier = require('./notifier');
+const { detectBrand } = require('./shared/brand');
 const { acknowledge } = require('./state-machine');
 const { MONITOR_MODES, CAT_STATES } = require('./shared/constants');
 
@@ -54,8 +55,8 @@ router.post('/products', (req, res) => {
     monitor_mode === MONITOR_MODES.IN_STOCK ? MONITOR_MODES.IN_STOCK : MONITOR_MODES.PRICE_DROP;
   const t = now();
   const insertProduct = db.prepare(
-    `INSERT INTO products(url, name, thumbnail_path, adapter, site, region_code, currency, manual, monitor_mode, created_at, updated_at)
-     VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO products(url, name, thumbnail_path, adapter, site, region_code, currency, brand, manual, monitor_mode, created_at, updated_at)
+     VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   );
   let info;
   try {
@@ -67,6 +68,7 @@ router.post('/products', (req, res) => {
       adapter || null,
       region_code || null,
       currency || null,
+      detectBrand(url),
       manual ? 1 : 0,
       mode,
       t, t
@@ -179,7 +181,7 @@ router.get('/notifications', (req, res) => {
   const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 200);
   const rows = db.prepare(`
     SELECT n.id, n.type, n.old_value, n.new_value, n.body, n.details, n.fired_at,
-           p.name AS product_name, p.currency, p.region_code, p.thumbnail_path
+           p.name AS product_name, p.currency, p.region_code, p.brand, p.thumbnail_path
     FROM notifications n
     JOIN products p ON p.id = n.product_id
     ORDER BY n.id DESC

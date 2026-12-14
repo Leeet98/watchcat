@@ -117,6 +117,7 @@
     const titleWrap = el('div');
     titleWrap.appendChild(el('div', 'card-title', p.name || '未命名商品'));
     const badges = el('div', 'card-badges');
+    if (p.brand) badges.appendChild(el('span', 'badge badge-brand', p.brand));
     if (p.region_code || p.currency) {
       badges.appendChild(el('span', 'badge badge-region', regionLabel(p.region_code, p.currency)));
     }
@@ -550,6 +551,7 @@
       isPrice ? S.notifPriceDropLabel : S.notifRestockLabel));
     const body = el('div', 'notif-body');
     const productLine = el('div', 'notif-product');
+    if (n.brand) productLine.appendChild(el('span', 'notif-brand', n.brand));
     productLine.appendChild(document.createTextNode(n.product_name || '商品'));
     // 区域徽章（历史记录里标明是哪个区的商品）
     productLine.appendChild(el('span', 'notif-region', regionLabel(n.region_code, null)));

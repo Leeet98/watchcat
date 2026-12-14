@@ -88,9 +88,10 @@ function regionName(code) {
 // 合并同商品同类事件为一条通知
 // events: [{skuName, type, oldValue, newValue}]
 // 返回 [{type, title, body}]
-function mergeEvents(events, productName, currency, regionCode) {
+function mergeEvents(events, productName, currency, regionCode, brand) {
   const region = regionName(regionCode);
-  const subject = region ? `${productName}（${region}）` : productName;
+  const named = brand ? `${brand} · ${productName}` : productName;
+  const subject = region ? `${named}（${region}）` : named;
   const byType = new Map();
   for (const ev of events) {
     if (!byType.has(ev.type)) byType.set(ev.type, []);
@@ -161,7 +162,7 @@ function applyCheckResult(product, result) {
     }
   }
 
-  return mergeEvents(events, product.name, product.currency, product.region_code);
+  return mergeEvents(events, product.name, product.currency, product.region_code, product.brand);
 }
 
 // 确认提醒：该商品所有 alerting SKU 回到 normal/sleeping

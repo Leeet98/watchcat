@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS products (
   site TEXT,
   region_code TEXT,
   currency TEXT,
+  brand TEXT,
   manual INTEGER DEFAULT 0,
   monitor_mode TEXT NOT NULL DEFAULT 'price_drop',
   enabled INTEGER DEFAULT 1,
