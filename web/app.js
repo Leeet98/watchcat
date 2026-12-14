@@ -549,7 +549,11 @@
     row.appendChild(el('span', `notif-badge ${isPrice ? 'price' : 'restock'}`,
       isPrice ? S.notifPriceDropLabel : S.notifRestockLabel));
     const body = el('div', 'notif-body');
-    body.appendChild(el('div', 'notif-product', n.product_name || '商品'));
+    const productLine = el('div', 'notif-product');
+    productLine.appendChild(document.createTextNode(n.product_name || '商品'));
+    // 区域徽章（历史记录里标明是哪个区的商品）
+    productLine.appendChild(el('span', 'notif-region', regionLabel(n.region_code, null)));
+    body.appendChild(productLine);
 
     if (Array.isArray(n.details) && n.details.length > 0) {
       // 完整明细：逐个 SKU 展示颜色/尺码（降价附 旧价→新价）

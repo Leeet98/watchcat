@@ -79,10 +79,18 @@ function mapScrapedToStored(scraped, stored, mode) {
   });
 }
 
+// 区域中文名（通知内容用）
+const REGION_NAMES = { CA: '🇨🇦 加拿大区', US: '🇺🇸 美区', GB: '🇬🇧 英国区', CN: '🇨🇳 中国区' };
+function regionName(code) {
+  return REGION_NAMES[code] || (code ? `🌐 ${code}` : '');
+}
+
 // 合并同商品同类事件为一条通知
 // events: [{skuName, type, oldValue, newValue}]
 // 返回 [{type, title, body}]
-function mergeEvents(events, productName, currency) {
+function mergeEvents(events, productName, currency, regionCode) {
+  const region = regionName(regionCode);
+  const subject = region ? `${productName}（${region}）` : productName;
   const byType = new Map();
   for (const ev of events) {
     if (!byType.has(ev.type)) byType.set(ev.type, []);
@@ -100,7 +108,7 @@ function mergeEvents(events, productName, currency) {
     });
     const more = list.length > MAX_LISTED ? `（+还有 ${list.length - MAX_LISTED} 个规格）` : '';
     const title = type === NOTIFICATION_TYPES.RESTOCK ? '有货啦！' : '降价啦！';
-    const body = `${productName}：${shown.join('、')}${more}`;
+    const body = `${subject}：${shown.join('、')}${more}`;
     out.push({
       type, title, body,
       oldValue: list[0].oldValue,
@@ -153,7 +161,7 @@ function applyCheckResult(product, result) {
     }
   }
 
-  return mergeEvents(events, product.name, product.currency);
+  return mergeEvents(events, product.name, product.currency, product.region_code);
 }
 
 // 确认提醒：该商品所有 alerting SKU 回到 normal/sleeping

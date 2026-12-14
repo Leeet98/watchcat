@@ -339,6 +339,17 @@ input:focus, select:focus { border-color: var(--accent); }
 .notif-badge.restock { background: #E8F5E9; color: #43A047; border: 1px solid #C8E6C9; }
 .notif-body { flex: 1; min-width: 0; }
 .notif-body .notif-product { font-weight: 600; word-break: break-word; }
+.notif-region {
+  font-weight: normal;
+  font-size: 11px;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 9px;
+  background: #E8F5E9;
+  color: #4CAF50;
+  border: 1px solid #C8E6C9;
+  white-space: nowrap;
+}
 .notif-body .notif-detail { color: var(--text-secondary); font-size: 12px; margin-top: 2px; word-break: break-word; }
 .notif-time { flex-shrink: 0; font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
 .notif-empty { text-align: center; color: var(--text-secondary); padding: 30px 0; font-size: 14px; }

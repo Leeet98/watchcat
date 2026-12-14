@@ -179,7 +179,7 @@ router.get('/notifications', (req, res) => {
   const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 200);
   const rows = db.prepare(`
     SELECT n.id, n.type, n.old_value, n.new_value, n.body, n.details, n.fired_at,
-           p.name AS product_name, p.currency, p.thumbnail_path
+           p.name AS product_name, p.currency, p.region_code, p.thumbnail_path
     FROM notifications n
     JOIN products p ON p.id = n.product_id
     ORDER BY n.id DESC
