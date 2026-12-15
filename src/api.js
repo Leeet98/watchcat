@@ -34,7 +34,7 @@ router.get('/summary', (req, res) => {
     }));
   res.json({
     products,
-    settings: config.getSettings(),
+    settings: { ...config.getSettings(), data_dir: path.join(__dirname, '..', 'data') },
     next_check_at: scheduler.getNextCheckAt(),
     checking: scheduler.isRunning(),
   });
