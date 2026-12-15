@@ -9,7 +9,7 @@
 1. 打开 Chrome，地址栏输入 `chrome://extensions` 回车
 2. 打开右上角的 **「开发者模式」** 开关
 3. 点左上角 **「加载已解压的扩展程序」**
-4. 选择文件夹：`/Users/leeet/Documents/watchcat/extension`（整个 extension 文件夹）
+4. 选择本项目里的 `extension` 文件夹（整个文件夹）
 5. 看到「WatchCat 助手」出现在扩展列表 = 完成 ✅（图标无所谓，它在后台工作）
 
 ## 之后
