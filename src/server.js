@@ -13,7 +13,8 @@ const app = express();
 const PORT = Number(process.env.WATCHCAT_PORT || 3000);
 const ROOT = path.join(__dirname, '..');
 
-app.use(express.json());
+// 请求体上限调大：部分商品页（如多规格 lululemon）JSON-LD 可达数百 KB
+app.use(express.json({ limit: '5mb' }));
 app.use('/api', api);
 app.use('/api/ext', extBridge.router);
 app.use('/thumbnails', express.static(path.join(ROOT, 'data', 'thumbnails')));
