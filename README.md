@@ -151,6 +151,6 @@ node scripts/synth-meow.py      # 重新合成 meow 提示音（Python）
 
 ---
 
-![Mochi](docs/images/mochi.png)
+<img src="docs/images/mochi.png" width="300" alt="Mochi">
 
 *Mochi is watching u～*
