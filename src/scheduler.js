@@ -37,13 +37,14 @@ function shuffle(arr) {
 }
 
 // 错误/被拦截：指数退避
-// 普通错误：间隔的 1/2/4 倍（上限 4×间隔）；被拦截（反爬）：30 分钟起步、翻倍至 2 小时——避免反复重试触怒风控
+// 普通错误：间隔的 1/2/4 倍（上限 4×间隔）
+// 被拦截（反爬）：2 小时起步、翻倍至 24 小时——Akamai 封禁按小时~天计，期间猛撞只会续期
 function recordFailure(p, status, msg) {
   const n = (consecutiveFails.get(p.id) || 0) + 1;
   consecutiveFails.set(p.id, n);
   let backoff;
   if (status === CHECK_STATUS.BLOCKED) {
-    backoff = Math.min(30 * 60 * 1000 * 2 ** (n - 1), 2 * 60 * 60 * 1000);
+    backoff = Math.min(2 * 60 * 60 * 1000 * 2 ** (n - 1), 24 * 60 * 60 * 1000);
   } else {
     backoff = intervalMs() * Math.min(2 ** (n - 1), 4);
   }
@@ -107,12 +108,20 @@ async function checkAll() {
   }
   running = true;
   try {
+    const hostOf = (u) => { try { return new URL(u).hostname; } catch { return ''; } };
+    // 打乱后按站点分组：同站检查集中在相邻位置，并拉开间隔（防同站连发被风控识别）
     const products = shuffle(
       db.prepare('SELECT * FROM products WHERE enabled = 1 AND manual = 0 AND url IS NOT NULL').all()
-    );
+    ).sort((a, b) => hostOf(a.url).localeCompare(hostOf(b.url)));
+    let prevHost = null;
     for (const p of products) {
       if (stopped) break;
+      const host = hostOf(p.url);
+      if (host && host === prevHost) {
+        await sleep(45000 + Math.random() * 45000); // 同站点连发：间隔 45–90 秒
+      }
       await checkProduct(p);
+      prevHost = host;
       await sleep(1000 + Math.random() * 2000);
     }
     nextCheckAt = Date.now() + intervalMs();

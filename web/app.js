@@ -158,6 +158,11 @@
       ? new Date(p.last_checked_at).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
       : S.neverChecked;
     foot.appendChild(el('span', null, `${S.lastCheck} ${lastChecked}`));
+    if (p.last_check_status === 'blocked') {
+      foot.appendChild(el('span', 'check-status', S.statusBlocked));
+    } else if (p.last_check_status === 'error') {
+      foot.appendChild(el('span', 'check-status', S.statusError));
+    }
     foot.appendChild(el('span', 'spacer'));
     if (p.url) {
       const openBtn = el('button', 'btn btn-sm', S.openPage);

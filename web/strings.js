@@ -69,6 +69,8 @@ window.STRINGS = {
   outOfStock: '无货',
   lastCheck: '上次检查',
   neverChecked: '尚未检查',
+  statusBlocked: '😿 被网站拦截',
+  statusError: '⚠️ 检查失败',
   skuCount: '个规格',
   openPage: '打开网页',
   edit: '编辑',

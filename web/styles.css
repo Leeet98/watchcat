@@ -185,6 +185,7 @@ body {
   color: var(--text-secondary);
 }
 .card-foot .spacer { flex: 1; }
+.check-status { color: var(--alert); font-size: 12px; margin-left: 6px; }
 
 /* 底栏 */
 .footer {

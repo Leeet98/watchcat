@@ -106,15 +106,21 @@ async function openProductPage(url, allowImages) {
     const isEmpty = (raw) =>
       !raw || raw.error || (Array.isArray(raw.ld) && raw.ld.length === 0);
     let raw = await extBridge.extFetch(url, { allowImages });
+    // 先查被拦截：Access Denied 页（ld 为空）直接判定 blocked——不再重试/回退（避免撞风控）
+    if (raw && !raw.error) {
+      const b1 = blockedFromRaw({ title: raw.title, finalUrl: raw.finalUrl });
+      if (b1.blocked) return { blocked: true, reason: b1.reason };
+    }
     if (isEmpty(raw)) {
       // 任务超时/失败/页面数据未就绪（如数据注入慢）→ 重试一次
       raw = await extBridge.extFetch(url, { allowImages });
     }
-    if (raw && !raw.error && !(Array.isArray(raw.ld) && raw.ld.length === 0)) {
-      const blocked = blockedFromRaw({ title: raw.title, finalUrl: raw.finalUrl });
-      if (!blocked.blocked) return { ext: true, raw };
+    if (raw && !raw.error) {
+      const b2 = blockedFromRaw({ title: raw.title, finalUrl: raw.finalUrl });
+      if (b2.blocked) return { blocked: true, reason: b2.reason };
+      if (!(Array.isArray(raw.ld) && raw.ld.length === 0)) return { ext: true, raw };
     }
-    // 扩展两次都失败/被拦 → 回退隐形 Chrome
+    // 扩展两次都失败/返回空 → 回退隐形 Chrome
   }
   // 2) 兜底：隐形 Chrome（无窗口真实浏览器进程）
   let session = await newSession({ allowImages });
