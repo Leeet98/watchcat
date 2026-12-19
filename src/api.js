@@ -23,8 +23,9 @@ router.get('/ping', (req, res) => {
 
 // ---------- 汇总（前端每 3–5 秒轮询） ----------
 router.get('/summary', (req, res) => {
+  // 返回全部商品（含已暂停 enabled=0 的，前端展示开启/暂停状态）
   const products = db
-    .prepare('SELECT * FROM products WHERE enabled = 1 ORDER BY id DESC')
+    .prepare('SELECT * FROM products ORDER BY id DESC')
     .all()
     .map((p) => ({
       ...p,
@@ -135,6 +136,27 @@ router.post('/recognize', async (req, res) => {
 router.delete('/products/:id', (req, res) => {
   db.prepare('DELETE FROM products WHERE id = ?').run(Number(req.params.id));
   res.json({ ok: true });
+});
+
+// 单个商品 开启/暂停 监控
+router.put('/products/:id/enabled', (req, res) => {
+  const id = Number(req.params.id);
+  const p = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
+  if (!p) return res.status(404).json({ error: '商品不存在' });
+  const enabled = (req.body && req.body.enabled) ? 1 : 0;
+  db.prepare('UPDATE products SET enabled = ?, updated_at = ? WHERE id = ?').run(enabled, now(), id);
+  res.json({ ok: true, enabled });
+});
+
+// 全部暂停 / 全部开启
+router.post('/products/pause-all', (req, res) => {
+  const r = db.prepare('UPDATE products SET enabled = 0, updated_at = ?').run(now());
+  res.json({ ok: true, changed: r.changes });
+});
+
+router.post('/products/resume-all', (req, res) => {
+  const r = db.prepare('UPDATE products SET enabled = 1, updated_at = ?').run(now());
+  res.json({ ok: true, changed: r.changes });
 });
 
 // 编辑商品基础信息（名称/链接）

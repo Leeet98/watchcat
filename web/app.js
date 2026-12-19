@@ -46,10 +46,11 @@
     r.addEventListener('change', syncModeUI);
   });
 
-  // ---------- 猫咪聚合状态 ----------
+  // ---------- 猫咪聚合状态（只看监控中的商品） ----------
   function aggregateCat(products) {
     let sleeping = false;
     for (const p of products) {
+      if (!p.enabled) continue;
       for (const s of p.skus || []) {
         if (s.state === 'alerting' && (!s.alert_until || s.alert_until > Date.now())) return 'alerting';
         if (s.state === 'sleeping') sleeping = true;
@@ -98,6 +99,19 @@
     cards.textContent = '';
     for (const p of products) cards.appendChild(buildCard(p));
 
+    // 总监控状态：全部监控中 / 部分监控中 / 全部已暂停
+    const total = products.length;
+    const enabledCount = products.filter((p) => p.enabled).length;
+    let statusText = '';
+    if (total > 0) {
+      if (enabledCount === total) statusText = `● ${S.statusAllOn}（${total}）`;
+      else if (enabledCount === 0) statusText = `⏸ ${S.statusAllOff}`;
+      else statusText = `◐ ${S.statusPartial}（${enabledCount}/${total}）`;
+    }
+    $('#footer-status').textContent = statusText;
+    $('#btn-pause-all').disabled = enabledCount === 0;
+    $('#btn-resume-all').disabled = enabledCount === total;
+
     let next;
     if (summary && summary.checking) {
       next = S.checkingText;
@@ -115,14 +129,19 @@
   function buildCard(p) {
     const card = el('div', 'card');
     if (p.brand) card.style.setProperty('--brand-color', brandColor(p.brand));
+    if (!p.enabled) card.classList.add('paused');
 
-    // 顶层一行：品牌标识
+    // 顶层一行：品牌标识 + 监控状态
+    const brandRow = el('div', 'card-brand-row');
     if (p.brand) {
-      const brandRow = el('div', 'card-brand-row');
       brandRow.appendChild(el('span', 'brand-dot'));
       brandRow.appendChild(el('span', 'card-brand-name', p.brand));
-      card.appendChild(brandRow);
     }
+    const statusChip = el('span', `card-status ${p.enabled ? 'on' : 'off'}`,
+      p.enabled ? `● ${S.statusOn}` : `⏸ ${S.statusPaused}`);
+    brandRow.appendChild(el('span', 'spacer'));
+    brandRow.appendChild(statusChip);
+    card.appendChild(brandRow);
 
     const head = el('div', 'card-head');
     const thumb = el('div', 'card-thumb');
@@ -164,6 +183,18 @@
       foot.appendChild(el('span', 'check-status', S.statusError));
     }
     foot.appendChild(el('span', 'spacer'));
+    const toggleBtn = el('button', 'btn btn-sm', p.enabled ? S.pauseOne : S.resumeOne);
+    toggleBtn.addEventListener('click', async () => {
+      try {
+        await fetch(`/api/products/${p.id}/enabled`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ enabled: !p.enabled }),
+        });
+        refresh();
+      } catch { /* 下轮轮询重试 */ }
+    });
+    foot.appendChild(toggleBtn);
     if (p.url) {
       const openBtn = el('button', 'btn btn-sm', S.openPage);
       openBtn.addEventListener('click', () => window.open(p.url, '_blank'));
@@ -547,6 +578,16 @@
     } catch { /* 服务已停止 */ }
     $('#s-result').textContent = S.sStopped;
   });
+
+  // ---------- 全部暂停 / 全部开启 ----------
+  async function bulkToggle(action) {
+    try {
+      await fetch(`/api/products/${action}`, { method: 'POST' });
+      refresh();
+    } catch { /* 忽略 */ }
+  }
+  $('#btn-pause-all').addEventListener('click', () => bulkToggle('pause-all'));
+  $('#btn-resume-all').addEventListener('click', () => bulkToggle('resume-all'));
 
   // ---------- 帮助 ----------
   $('#btn-help').addEventListener('click', () => window.open('/guide', '_blank'));
